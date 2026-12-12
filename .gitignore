@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
+.vercel/
+test-results/
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.DS_Store
+next-env.d.ts
