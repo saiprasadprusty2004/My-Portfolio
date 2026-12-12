@@ -121,7 +121,8 @@ export default function Home() {
     [open, toggle] = useState(false),
     [role, rotate] = useState(0),
     [current, mark] = useState("Home");
-  const reduce = useReducedMotion(),
+  const prefersReducedMotion = useReducedMotion(),
+    reduce = graphics !== null && prefersReducedMotion,
     live = !!graphics && !reduce;
   const fallback = useCallback(() => enable(false), []);
   useEffect(() => {
@@ -222,11 +223,7 @@ export default function Home() {
         <div className="sky">
           <div className="wrap journey">
             <div className="stage">
-              <div className="orbit">
-                <i />
-                <i />
-                <i />
-              </div>
+              <div className="orbit" aria-hidden="true" />
               <div className="board">
                 {live ? (
                   <Board onReady={setReady} pick={pick} fail={fallback} />

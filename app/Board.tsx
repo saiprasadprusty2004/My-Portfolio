@@ -23,26 +23,13 @@ function Board({
         label: name,
         shortcut: "Key" + shortcuts[i],
         shortDescription: notes[i],
-        color: [
-          "#355498",
-          "#413e92",
-          "#145591",
-          "#282b63",
-          "#195789",
-          "#4f3b99",
-          "#333469",
-          "#394391",
-          "#206985",
-          "#393c85",
-          "#653996",
-          "#373780",
-        ][i % 12],
+        color: "#303553",
         icon: "/icons/" + i + ".svg",
       })),
     );
     const d = s.document;
     d.nodes[s.boardId].visible = true;
-    d.camera.position = [-5.6, 10, 10];
+    d.camera.position = [-5.4, 9.65, 10.6];
     d.camera.target = [0, 0, 0];
     d.camera.fov = 36;
     Object.assign(d.environment, {
@@ -77,8 +64,8 @@ function Board({
       const align = Math.max(0, position - 1) / 0.8;
       api.current?.setNodeTransform(scene.spinId, {
         rotation: [
-          0.08 + 0.39 * turn + 0.26 * align,
-          -0.08 + 0.38 * turn - 0.8 * align,
+          0.035 + 0.37 * turn + 0.3 * align,
+          -0.075 + 0.21 * turn - 0.61 * align,
           0.04 * (1 - turn),
         ],
       });
@@ -112,8 +99,8 @@ function Board({
         { duration: down ? 0.055 : 0.09 },
       );
       api.current?.setMaterial(key.materialId, {
-        emissive: "#69bfff",
-        emissiveIntensity: down ? 0.42 : 0,
+        emissive: "#a496ff",
+        emissiveIntensity: down ? 0.55 : 0,
       });
       if (down) pick(scene.keys.indexOf(key));
       sound(down);
@@ -150,7 +137,7 @@ function Board({
         resolveAsset={resolveKeyboardAsset}
         api={api}
         style={{ width: "100%", height: "100%" }}
-        dpr={[0.75, 1.25]}
+        dpr={[1, 1.5]}
         transparent
         orbit={false}
         orthographic

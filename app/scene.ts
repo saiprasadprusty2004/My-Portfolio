@@ -1,4 +1,4 @@
-import { createKeyWell } from "./key-well";
+import { createKeyWell, glassTrim } from "./key-well";
 import {
   createDocument,
   createMaterial,
@@ -46,8 +46,8 @@ const KIT = {
   keyTop: 0.13102987408638,
   cutX: 3.189,
   cutZ: 2.053,
-  halfW: 3.67448,
-  halfD: 2.57744,
+  halfW: 3.49,
+  halfD: 2.47,
 };
 
 export const KEYBOARD_MODEL_URL = "/assets/keyboard/keycaps.glb";
@@ -175,18 +175,19 @@ export function createKeyboardScene(
   const fit = Math.min(1.2, (KIT.halfW + KIT.halfD) / span);
   // Resting case + keycaps span y=0 through keyY + keyTop. Text and cat are excluded.
   const keyboardCenterY = (KIT.keyY + KIT.keyTop) / 2;
+  const profile = 0.62;
   const layout = group(
     "Keyboard layout",
     spinId,
-    [0, -keyboardCenterY * fit, 0],
-    [fit, fit, fit],
+    [0, -keyboardCenterY * fit * profile, 0],
+    [fit, fit * profile, fit],
   );
   const caseMaterial = material("Case", {
-    color: "#605dcc",
+    color: "#7482b2",
     transparent: true,
-    opacity: 0.78,
-    metalness: 0.23,
-    roughness: 0.21,
+    opacity: 0.34,
+    metalness: 0.1,
+    roughness: 0.15,
     clearcoat: 1,
     clearcoatRoughness: 0.13,
   });
@@ -199,13 +200,40 @@ export function createKeyboardScene(
     (rows - 1) * KIT.pitch + 1,
   );
   const plateMaterial = material("Recessed switch plate", {
-    color: "#1d1b47",
+    color: "#10122b",
+    transparent: true,
+    opacity: 0.61,
     roughness: 0.82,
   });
+  const polishedEdge = material("Polished perimeter", {
+    color: "#c5eaff",
+    emissive: "#96baff",
+    emissiveIntensity: 0.27,
+    transparent: true,
+    opacity: 0.72,
+    roughness: 0.14,
+  });
+  const lowerEdge = material("Violet undercut", {
+    color: "#8a88ff",
+    emissive: "#8071ff",
+    emissiveIntensity: 0.45,
+    transparent: true,
+    opacity: 0.54,
+  });
   for (const [name, geometry, materialId, x] of [
-    ["Case left edge", well.edge, caseMaterial, 0],
-    ["Case top rim", well.shelf, caseMaterial, well.shelfCenter],
-    ["Case body", well.body, caseMaterial, 0],
+    [
+      "Polished perimeter",
+      glassTrim(outerX - 0.058, outerZ - 0.058, 0.774, 0.282, 0.017),
+      polishedEdge,
+      0,
+    ],
+    [
+      "Violet undercut",
+      glassTrim(outerX - 0.005, outerZ - 0.005, 0.12, 0.335, 0.035),
+      lowerEdge,
+      0,
+    ],
+    ["Case body", well.shell, caseMaterial, 0],
     ["Recessed switch plate", well.plate, plateMaterial, 0],
   ] as const) {
     const position: Vec3 = [x, 0, 0];
@@ -244,12 +272,12 @@ export function createKeyboardScene(
       : capColor;
     const materialId = material(`Key ${skill.name}`, {
       color,
-      roughness: 0.23,
-      metalness: 0.18,
+      roughness: 0.16,
+      metalness: 0.08,
       clearcoat: 1,
       clearcoatRoughness: 0.14,
       transparent: true,
-      opacity: 0.89,
+      opacity: 0.52,
     });
     const nodeId = model(skill.name, "0", materialId, motionId);
     if (skill.icon) {
@@ -273,7 +301,7 @@ export function createKeyboardScene(
           name: `Logo ${skill.name}`,
           type: "mesh",
           materialId: logoMaterial,
-          geometry: { kind: "plane", params: { width: 0.805, height: 0.805 } },
+          geometry: { kind: "plane", params: { width: 0.82, height: 0.82 } },
           transform: {
             ...transform([0, KIT.logoY, 0]),
             rotation: [-Math.PI / 2, 0, 0],
@@ -317,11 +345,11 @@ async function capArtwork(path: string) {
   const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
     <defs>
       <linearGradient id="reflection" x1="0" x2=".55" y1="0" y2="1">
-        <stop stop-color="#defaff" stop-opacity=".4"/>
-        <stop offset=".43" stop-color="#d6ddff" stop-opacity=".10"/>
-        <stop offset=".44" stop-color="#7793ff" stop-opacity="0"/>
+        <stop stop-color="#defaff" stop-opacity=".24"/>
+        <stop offset=".38" stop-color="#d6ddff" stop-opacity=".10"/>
+        <stop offset=".65" stop-color="#7793ff" stop-opacity="0"/>
         <stop offset=".82" stop-color="#7793ff" stop-opacity=".025"/>
-        <stop offset="1" stop-color="#baaaff" stop-opacity=".23"/>
+        <stop offset="1" stop-color="#baaaff" stop-opacity=".13"/>
       </linearGradient>
       <linearGradient id="edge" x2=".25" y2="1">
         <stop stop-color="#e5ffff" stop-opacity=".78"/>
@@ -329,8 +357,8 @@ async function capArtwork(path: string) {
         <stop offset="1" stop-color="#d0beff" stop-opacity=".46"/>
       </linearGradient>
     </defs>
-    <rect x="3" y="3" width="250" height="250" rx="43" fill="url(#reflection)" stroke="url(#edge)" stroke-width="5"/>
-    <g transform="translate(48 48) scale(.625)">${icon}</g>
+    <rect x="3" y="3" width="250" height="250" rx="43" fill="url(#reflection)" stroke="url(#edge)" stroke-width="3.5"/>
+    <g transform="translate(62 62) scale(.515625)">${icon}</g>
   </svg>`;
   return "data:image/svg+xml," + encodeURIComponent(artwork);
 }
