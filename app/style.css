@@ -576,8 +576,7 @@ header {
 .projectList,
 .galleryBar button,
 .visual .playDemo,
-.sequence,
-.repositoryLinks a {
+.sequence {
   display: flex;
   align-items: center;
 }
@@ -698,22 +697,6 @@ header {
   margin-top: 19px;
   color: #c4bafa;
   font-size: 15px;
-}
-.repositoryLinks h3 {
-  font-size: 25px;
-  margin-top: 28px;
-}
-.repositoryLinks a {
-  justify-content: space-between;
-  width: 100%;
-  padding: 12px 0;
-  border-bottom: 1px solid #ffffff17;
-  font-size: 15px;
-}
-.repositoryLinks span {
-  margin-left: auto;
-  color: #b7b6d0;
-  font-size: 13px;
 }
 .rankSpace {
   position: relative;

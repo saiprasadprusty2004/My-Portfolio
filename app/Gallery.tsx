@@ -10,7 +10,7 @@ import {
   FiPause,
   FiRotateCcw,
 } from "react-icons/fi";
-import { projects, otherRepos } from "./projects";
+import { projects } from "./projects";
 import Preview from "./Previews";
 import { github } from "./data";
 
@@ -181,18 +181,6 @@ export default function Gallery({
         {expanded ? "Show featured projects" : "All projects"}{" "}
         {expanded ? "−" : "+"}
       </button>
-      {expanded && (
-        <div className="repositoryLinks">
-          <h3>Other repositories</h3>
-          {otherRepos.map((item) => (
-            <a key={item.repo} href={github + "/" + item.repo}>
-              {item.title}{" "}
-              <span>{item.fork ? "Fork" : "Empty repository"}</span>
-              <FiArrowUpRight />
-            </a>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

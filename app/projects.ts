@@ -210,18 +210,3 @@ export const projects: Project[] = [
     stages: ["Layout", "Keyboard", "Lights", "Render"],
   },
 ];
-
-export const otherRepos = [
-  {
-    repo: "AWS-Infrastructure-Automation-Monitoring",
-    title: "AWS infrastructure automation",
-  },
-  {
-    repo: "Linux-Systems-Performance-Profiler",
-    title: "Linux performance profiler",
-  },
-  { repo: "LLVM-Compiler-Optimizer", title: "LLVM compiler optimizer" },
-  { repo: "GPU-Accelerated-Compute-Engine", title: "GPU compute engine" },
-  { repo: "react", title: "React learning" },
-  { repo: "MagiskOnWSA", title: "MagiskOnWSA", fork: true },
-];
