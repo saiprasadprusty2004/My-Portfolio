@@ -93,7 +93,7 @@ small {
 }
 .outline,
 .primary,
-.visual button {
+.visual .playDemo {
   padding: 15px 23px;
   border-radius: 12px;
   border: 1px solid #ffffff36;
@@ -375,7 +375,7 @@ article,
   position: absolute !important;
   inset: 0;
 }
-.visual button {
+.visual .playDemo {
   position: absolute;
   bottom: 5%;
   padding: 9px 14px;
@@ -530,7 +530,7 @@ article,
 }
 header {
   backdrop-filter: none;
-  background: #090a16f8;
+  background: #090a16;
 }
 .boot {
   position: fixed;
@@ -567,4 +567,446 @@ header {
   to {
     background-position: -200% 0;
   }
+}
+
+.gallery {
+  scroll-margin-top: 94px;
+}
+.galleryBar,
+.projectList,
+.galleryBar button,
+.visual .playDemo,
+.sequence,
+.repositoryLinks a {
+  display: flex;
+  align-items: center;
+}
+.galleryBar {
+  gap: 10px;
+  margin: 32px 0 12px;
+  color: #b8b7d7;
+  font-weight: 600;
+}
+.galleryBar span {
+  margin-right: auto;
+}
+.galleryBar button {
+  justify-content: center;
+  border: 1px solid #ffffff26;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 22px;
+}
+.showcase {
+  padding: 30px 0;
+  grid-template-columns: 1.1fr 1fr;
+}
+.visual {
+  background:
+    radial-gradient(ellipse at 45% 50%, #31297188, transparent 70%),
+    linear-gradient(145deg, #11142e, #100e23);
+  border: 1px solid #bdb1ff33;
+}
+.visual:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#b9d7ff46 0.85px, transparent 1px) 0 0/19px 19px;
+  mask-image: linear-gradient(125deg, #000, transparent 50%, #000);
+}
+.visual .playDemo {
+  justify-content: center;
+  gap: 9px;
+  min-width: 146px;
+  min-height: 39px;
+  background: #161530eb;
+  border-color: #ac96ff70;
+  box-shadow: inset 0 1px 1px #eeeeff29;
+}
+
+.visual .sequence {
+  inset: 5% 6% auto;
+  gap: 6px;
+  display: flex;
+}
+.sequence button {
+  cursor: pointer;
+  min-height: 28px;
+  font:
+    500 12px/1.3 "Space Grotesk Variable",
+    sans-serif;
+  color: #b3b2cc;
+  transition: color 0.35s;
+  flex: 1;
+  min-width: 0;
+}
+.sequence button:before {
+  content: "";
+  display: block;
+  height: 2px;
+  margin: 0 0 8px;
+  background: #ffffff29;
+  transition:
+    background 0.35s,
+    box-shadow 0.35s;
+}
+.sequence .lit {
+  color: #e5f9ff;
+}
+.sequence .lit:before {
+  background: #8f9bff;
+  box-shadow: 0 0 9px #817fff;
+}
+.projectCopy h3 {
+  margin-top: 0;
+}
+.projectCopy a {
+  color: #c5baff;
+}
+.projectCopy p {
+  font-size: 16px;
+}
+.projectList {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.projectList button {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  font-size: 14px;
+  color: #cbcbe3;
+  border: 1px solid #ffffff16;
+  border-radius: 10px;
+  background: #101222;
+  line-height: 1.4;
+}
+.projectList button:hover,
+.galleryBar button:hover {
+  background: #1d1d38;
+  border-color: #8e8ae4;
+}
+.projectList button[aria-pressed="true"] {
+  color: white;
+  background: linear-gradient(110deg, #2f3068, #1b153a);
+  border-color: #837af6;
+}
+.moreProjects {
+  margin-top: 19px;
+  color: #c4bafa;
+  font-size: 15px;
+}
+.repositoryLinks h3 {
+  font-size: 25px;
+  margin-top: 28px;
+}
+.repositoryLinks a {
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff17;
+  font-size: 15px;
+}
+.repositoryLinks span {
+  margin-left: auto;
+  color: #b7b6d0;
+  font-size: 13px;
+}
+.rankSpace {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  scroll-margin-top: max(90px, calc(50svh - 145px));
+  margin: 48px auto 0;
+}
+.rankAura {
+  min-height: 290px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background:
+    radial-gradient(ellipse 44% 51% at 50% 48%, #8154ec42, transparent),
+    radial-gradient(ellipse 26% 36% at 45% 53%, #a745ec28, transparent);
+}
+.rankAura:before,
+.rankAura:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 24%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #b598ff91);
+}
+.rankAura:before {
+  left: 4%;
+}
+.rankAura:after {
+  right: 4%;
+  transform: rotate(180deg);
+}
+.dust {
+  position: absolute;
+  width: min(92%, 720px);
+  height: 74%;
+  pointer-events: none;
+}
+.dust i {
+  position: absolute;
+  background: #efdfff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 6px 1px #b687ff,
+    0 0 18px 3px #8153ff88;
+  animation: levitate 4.6s ease-in-out infinite;
+}
+@keyframes levitate {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 22px);
+  }
+  42% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.2;
+    transform: translate(9px, -25px);
+  }
+}
+.rank {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  padding: 24px;
+  position: relative;
+}
+.rank small {
+  font-size: 13px;
+  color: #ddccff;
+  letter-spacing: 0.19em;
+}
+.rank strong {
+  display: block;
+  font:
+    600 clamp(42px, 4.5vw, 68px)/1.1 "Space Grotesk Variable",
+    sans-serif;
+  letter-spacing: -0.06em;
+  color: #f6f1ff;
+  text-shadow: 0 0 24px #c39aff52;
+}
+.gem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin: 14px;
+  transform: rotate(45deg);
+  background: conic-gradient(
+    from 45deg,
+    #eedfff,
+    #8764ff 25%,
+    #5126aa 25%,
+    #e5a6ff 50%,
+    #7c46dd 50%,
+    #ddc9ff 75%,
+    #a45aff 75%,
+    #fff
+  );
+  box-shadow:
+    0 0 24px #be85ff70,
+    0 0 56px #8245ff75;
+  border: 1px solid #ede3ffad;
+}
+.gem:before {
+  position: absolute;
+  content: "";
+  inset: -8px;
+  border: 1px solid #c9a7ff6b;
+}
+.gem:after {
+  content: "";
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  right: 100%;
+  top: 0;
+  translate: 50% -50%;
+  background: white;
+  clip-path: polygon(
+    50% 0,
+    56% 41%,
+    100% 50%,
+    57% 57%,
+    50% 100%,
+    43% 57%,
+    0 50%,
+    43% 43%
+  );
+  animation: glint 3s ease-in-out infinite;
+}
+.gem i {
+  width: 73%;
+  height: 73%;
+  border: 4px solid #291451;
+  background: conic-gradient(
+    from 45deg,
+    #aa75ff,
+    #563090 25%,
+    #a988f5 25%,
+    #e9caff 50%,
+    #8554dd 50%,
+    #6338b2 75%,
+    #efe8ff
+  );
+  overflow: hidden;
+}
+.gem i:before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #fff9, transparent);
+  animation: shine 4s infinite;
+}
+@keyframes shine {
+  0%,
+  35% {
+    transform: translateX(-110%);
+  }
+  70%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+@keyframes glint {
+  0%,
+  100% {
+    opacity: 0.4;
+    scale: 0.48;
+    rotate: 0deg;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+    rotate: 90deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .journey section:not(#Home) > *,
+    .lower section > h2,
+    .stats > div,
+    .timeline,
+    .projectList button,
+    #Contact .social {
+      animation: arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 95%;
+    }
+    @keyframes arrive {
+      from {
+        opacity: 0.1;
+        translate: 0 16px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+  }
+}
+@media (max-width: 1000px) {
+  .projectList {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .rankAura:after,
+  .rankAura:before {
+    width: 15%;
+  }
+  .sequence button {
+    font-size: 10px;
+  }
+  .showcase {
+    gap: 4%;
+  }
+}
+@media (max-width: 740px) {
+  .gallery {
+    scroll-margin-top: 76px;
+  }
+  .showcase {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding: 22px 0 30px;
+  }
+  .projectList {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .projectList button {
+    font-size: 13px;
+    padding: 12px;
+  }
+  .visual {
+    aspect-ratio: 1.28;
+  }
+  .visual .playDemo {
+    padding: 7px 12px;
+    bottom: 4%;
+  }
+  .visual .sequence {
+    inset: 5% 3% auto;
+    gap: 4px;
+  }
+  .sequence button {
+    font-size: clamp(9px, 2.6vw, 12px);
+  }
+  .rankSpace {
+    margin-top: 6px;
+  }
+  .rankAura {
+    min-height: 245px;
+    background: radial-gradient(ellipse 50% 49%, #8950ff44, transparent);
+  }
+  .rankAura:before,
+  .rankAura:after {
+    display: none;
+  }
+  .rank {
+    gap: 15px;
+    padding: 12px;
+  }
+  .rank strong {
+    font-size: clamp(30px, 9.6vw, 45px);
+  }
+  .rank small {
+    font-size: 11px;
+  }
+  .gem {
+    width: 52px;
+    height: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rankAura {
+    opacity: 1 !important;
+  }
+  .rank,
+  .dust {
+    transform: none !important;
+    filter: none !important;
+  }
+  .gem {
+    transform: rotate(45deg) !important;
+  }
+  .gem:after {
+    animation: none !important;
+  }
+}
+
+.projectCopy {
+  animation: enter 0.35s ease-out both;
 }

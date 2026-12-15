@@ -51,30 +51,4 @@ export const notes = [
   "Automated CI/CD",
 ];
 export const shortcuts = "QWERTYASDFGHZXCVBNUIOPJK";
-export const projects = [
-  [
-    "SupportPilot AI",
-    "Support requests move through LangGraph agents and Salesforce, with human approval for sensitive actions. The platform completed 100 of 100 simulated tasks across 20 concurrent clients.",
-    "FastAPI React PostgreSQL LangGraph",
-    "SupportPilot-AI",
-    "Route a ticket",
-    "Request → AI agent → Approval → Salesforce",
-  ],
-  [
-    "Banking & Payments",
-    "Idempotent APIs and a double-entry ledger keep concurrent payments consistent. Kafka handles retries and duplicate events. All 34 automated backend tests passed.",
-    "Node.js Kafka Redis PostgreSQL",
-    "Event-Driven-Banking-Payments-Platform",
-    "Send a payment",
-    "API → Kafka → Consumer → Ledger",
-  ],
-  [
-    "ClusterGuard",
-    "Three Linux nodes report health every 15 seconds. Two-stage checks validate failures before recovery, tested across five fault-injection scenarios.",
-    "Python Bash Nginx Prometheus Grafana",
-    "ClusterGuard-Linux-Cluster-Monitoring-Auto-Remediation-System",
-    "Simulate failure",
-    "Healthy → Fault detected → Validating → Recovered",
-  ],
-];
 export const github = "https://github.com/saiprasadprusty2004";

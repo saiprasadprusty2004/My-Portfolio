@@ -18,8 +18,9 @@ const { chromium } = require("playwright-core");
       [390, 844],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.goto("http://127.0.0.1:3179");
-      await page.locator(".boot").waitFor({state:"hidden",timeout:30000}); await page.waitForTimeout(400);
+      await page.goto(process.env.PORTFOLIO_URL || "http://127.0.0.1:3193");
+      await page.locator(".boot").waitFor({ state: "hidden", timeout: 30000 });
+      await page.waitForTimeout(400);
       console.log(
         width,
         await page.evaluate(() => [
@@ -46,19 +47,30 @@ const { chromium } = require("playwright-core");
             .scrollIntoView({ behavior: "instant" }),
         );
         await page.waitForTimeout(2000);
-        await page.locator("article button").first().click({ timeout: 5000 });
-        await page.waitForTimeout(2450);
-        console.log(await page.locator("article small").first().innerText());
+        await page.locator(".visual").scrollIntoViewIfNeeded();
+        await page.locator(".sequence .lit").nth(3).waitFor();
+        console.log(await page.locator(".sequence .lit").last().innerText());
         await page.screenshot({ path: "test-results/demo.jpg" });
       }
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await page.waitForSelector(".flat");
+    await page.locator(".moreProjects").evaluate((button) => button.click());
+    const scenes = new Set();
+    const play = page.locator(".playDemo");
+    for (let i = 0; i < 18; i++) {
+      if (i) await page.getByRole("button", { name: "Next project" }).click();
+      scenes.add(await page.locator(".visual").getAttribute("class"));
+      for (let step = 0; step < 4; step++) {
+        if (step) await play.click();
+        await page.locator('.mini[data-step="' + step + '"]').waitFor();
+      }
+    }
+    require("node:assert/strict").equal(scenes.size, 18);
+    console.log("Gallery passed", scenes.size, "previews");
     console.log("fallback", await page.locator(".flat button").count());
   } finally {
     await browser.close();
   }
 })();
-
-

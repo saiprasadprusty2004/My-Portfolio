@@ -14,9 +14,10 @@ import {
   FiX,
 } from "react-icons/fi";
 import { SiLeetcode } from "react-icons/si";
-import { skills, notes, projects, github, shortcuts } from "./data";
-const Board = dynamic(() => import("./Board"), { ssr: false }),
-  Flow = dynamic(() => import("./Flow"), { ssr: false });
+import { skills, notes, github, shortcuts } from "./data";
+import Rank from "./Rank";
+import Gallery from "./Gallery";
+const Board = dynamic(() => import("./Board"), { ssr: false });
 const email = "saiprasadprusty2004@gmail.com";
 function Social() {
   return (
@@ -37,47 +38,6 @@ function Social() {
         <FiMail />
       </a>
     </div>
-  );
-}
-function Project({ id, live }: { id: number; live: boolean }) {
-  const [title, desc, tags, url, action, path] = projects[id],
-    ref = useRef<HTMLDivElement>(null),
-    nearby = useInView(ref, { once: true, margin: "240px 0px" }),
-    visible = useInView(ref);
-  const [step, set] = useState(0);
-  useEffect(() => {
-    if (step === 0 || step === 3) return;
-    const timer = setTimeout(() => set(step + 1), 960);
-    return () => clearTimeout(timer);
-  }, [step]);
-  return (
-    <article>
-      <div className="visual" ref={ref}>
-        {nearby && live ? (
-          <Flow id={id} step={step} visible={visible} />
-        ) : (
-          <strong>{path}</strong>
-        )}
-        <button onClick={() => set(1)} disabled={step === 1 || step === 2}>
-          {step === 1 || step === 2 ? path.split(" → ")[step] : action + " ↗"}
-        </button>
-      </div>
-      <div>
-        <small aria-live="polite">
-          0{id + 1} / {step ? path.split(" → ")[step] : "Interactive demo"}
-        </small>
-        <h3>{title}</h3>
-        <p>{desc}</p>
-        <div className="tags">
-          {tags.split(" ").map((t) => (
-            <span key={t}>{t}</span>
-          ))}
-        </div>
-        <a href={github + "/" + url}>
-          View on GitHub <FiArrowUpRight />
-        </a>
-      </div>
-    </article>
   );
 }
 function Stat({
@@ -365,9 +325,7 @@ export default function Home() {
           <section id="Projects">
             <small>04 / Projects</small>
             <h2>Selected work.</h2>
-            {projects.map(([t], i) => (
-              <Project key={t} id={i} live={live} />
-            ))}
+            <Gallery live={live} reduce={!!reduce} />
           </section>
           <section id="Education">
             <small>05 / Education</small>
@@ -384,6 +342,7 @@ export default function Home() {
                 TechTatva participants supported with six volunteers
               </Stat>
             </div>
+            <Rank />
           </section>
           <section id="Contact">
             <small>06 / Contact</small>
