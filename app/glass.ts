@@ -90,7 +90,9 @@ export function makeGlass(aspect: number, rand: () => number) {
  vec2 center=pivot.xy;
  float age=max(0.,time-pivot.z);
  shine=smoothstep(0.,.1,age);
- float k=max(age-.105,0.);
+ // Ease into separation so the reflected highlights do not snap on.
+ float flight=max(age-.085,0.);
+ float k=flight*flight/(flight+.045);
  open=k;
  vec3 axis=normalize(vec3(spin.xy,.32));
  float angle=k*(1.2+seed*4.7);
@@ -111,9 +113,12 @@ export function makeGlass(aspect: number, rand: () => number) {
  float px=rim/max(.00001,fwidth(rim));
  float line=1.-smoothstep(.0,1.65,px);
  float incident=dot(original,vec2(.53,.8))+.62*surface.x+surface.y;
- float gloss=pow(max(0.,cos(incident*6.+.9)),12.);
- float glint=pow(max(0.,cos(incident*14.-.45)),32.);
- float fresnel=pow(1.-abs(surface.z),2.);
+ float gloss=max(0.,cos(incident*6.+.9));
+ gloss*=gloss; gloss=gloss*gloss*gloss; gloss*=gloss;
+ float glint=max(0.,cos(incident*14.-.45));
+ glint*=glint; glint*=glint; glint*=glint; glint*=glint; glint*=glint;
+ float fresnel=1.-abs(surface.z);
+ fresnel*=fresnel;
  float lift=smoothstep(.0,.32,open);
  vec3 ice=mix(vec3(.34,.7,1.),vec3(.78,.52,1.),smoothstep(-.6,.6,original.x));
  vec3 col=vec3(.025,.035,.095)+ice*(.12*exp(-length(original)*1.9)+.026*gloss);

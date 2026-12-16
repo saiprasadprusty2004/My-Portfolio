@@ -1,0 +1,189 @@
+/* Layered lighting for the static textures. See render-shelf.cjs. */
+body {
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+}
+.bay,
+.spine {
+  width: 100vw;
+  height: 100vh;
+}
+.bay {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 75% 90% at 45% -20%, #7674ed5e, transparent),
+    linear-gradient(90deg, #080b1d, #121a37 24%, #151a38 64%, #0b0f29);
+  box-shadow: inset 0 0 36px 14px #030515e0;
+}
+
+.bay::before,
+.bay::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--depth);
+  clip-path: polygon(
+    0 0,
+    100% var(--depth),
+    100% calc(100% - var(--ledge) - 5px),
+    0 100%
+  );
+  background:
+    linear-gradient(
+      180deg,
+      #03051b,
+      #4d5888 12%,
+      #1c244a 37%,
+      #111938 81%,
+      #6672a5 98%
+    ),
+    linear-gradient(90deg, #ffffff44, #000a);
+  background-blend-mode: overlay;
+  box-shadow:
+    inset -1px 0 #b5ccff54,
+    inset 2px 0 4px #030518a1;
+}
+.bay::before {
+  left: 0;
+}
+.bay::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+.canopy {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--depth);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - var(--depth)) 100%,
+    var(--depth) 100%
+  );
+  background: linear-gradient(#080c1b, #273259 45%, #11172b 95%, #6377a680);
+}
+.bayLight {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 3px;
+  top: calc(var(--depth) * 0.65);
+  z-index: 1;
+  border-radius: 9px;
+  background: linear-gradient(
+    90deg,
+    #7eacff,
+    #dcf6ff 22%,
+    #e7e9ff 60%,
+    #bda4ff
+  );
+  box-shadow:
+    0 0 5px #e2f8ff,
+    0 1px 11px 1px #669bff,
+    0 7px 27px 6px #6878f099;
+}
+.bayLight::after {
+  content: "";
+  position: absolute;
+  inset: 0 -6% auto;
+  height: calc(var(--headroom) * 1.8);
+  background: linear-gradient(180deg, #b1dbff33, transparent);
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 18%,
+    #000 82%,
+    transparent
+  );
+}
+.plank {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: calc(var(--ledge) + 19px);
+  clip-path: polygon(
+    var(--depth) 0,
+    calc(100% - var(--depth)) 0,
+    100% 80%,
+    100% 100%,
+    0 100%,
+    0 80%
+  );
+  background: linear-gradient(#13172c, #536094 46%, #252e52 75%, #717fb1);
+}
+.plank::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 36%;
+  border-top: 1px solid #dfedffda;
+  background:
+    linear-gradient(
+      90deg,
+      #8596be4d,
+      transparent 17%,
+      #8a83ef2e 48%,
+      transparent 80%,
+      #767fbd66
+    ),
+    linear-gradient(#515c85, #272d51 32%, #1d223b 74%, #727caf 86%, #13152c);
+  box-shadow:
+    0 -1px 4px #b5bfff8f,
+    0 -7px 18px #8da2ff5c;
+}
+
+.spine {
+  position: relative;
+  background-image:
+    linear-gradient(
+      90deg,
+      #f2faff36,
+      #5d70b511 3%,
+      #fff3 7%,
+      #fff1 13%,
+      transparent 24% 72%,
+      #03051c36 91%,
+      #fff2 95%,
+      transparent
+    ),
+    linear-gradient(
+      154deg,
+      #efffff51,
+      transparent 17%,
+      #edfaff18 17.3%,
+      #dbe9ff07 30%,
+      transparent 30.3% 62%,
+      #d3efff12 62.3%,
+      transparent 80%
+    ),
+    linear-gradient(
+      180deg,
+      #e9f4ff32 -25%,
+      #0b0e322e 38%,
+      #070e2e61 72%,
+      #dfedff17
+    );
+  box-shadow:
+    inset 0 1px 1px #ffffffc9,
+    inset 2px 0 3px #e1faff44,
+    inset -2px 1px 3px #0b0d2766,
+    inset 0 -4px 8px #949ee659,
+    inset 0 -1px 1px #e3f7ffac;
+}
+.spine::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 6px 6px 4px 4px;
+  border-top: 1px solid #effdff8f;
+  border-bottom: 2px solid #a9ccff45;
+  box-shadow:
+    inset 0 10px 13px -9px #cbe4ffb8,
+    inset 0 -8px 12px -8px #b596ffa1;
+}

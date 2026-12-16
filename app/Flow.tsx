@@ -1,5 +1,5 @@
 "use client";
-import { Component, useRef, type ReactNode } from "react";
+import { Component, useEffect, useRef, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Group, MathUtils } from "three";
 import type { Scene } from "./projects";
@@ -24,7 +24,12 @@ import {
 } from "./AppScenes";
 import { Cube, Comic, Flashcards, Whiteboard } from "./PlayScenes";
 
-type Props = Demo & { scene: Scene; visible: boolean; take: number };
+type Props = Demo & {
+  scene: Scene;
+  visible: boolean;
+  take: number;
+  onReady: (scene: Scene) => void;
+};
 const worlds = {
   energy: Energy,
   loan: Loan,
@@ -46,14 +51,25 @@ const worlds = {
   portfolio: Portfolio,
 } satisfies Record<Scene, React.ComponentType<Demo>>;
 
-function Stage({ scene, take, ...demo }: Props) {
+function Stage({ scene, take, onReady, ...demo }: Props) {
   const root = useRef<Group>(null),
     age = useRef(0);
   const Model = worlds[scene];
+  const firstFrame = useRef(0);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(firstFrame.current);
+      firstFrame.current = 0;
+    },
+    [],
+  );
   useFrame(({ pointer, viewport }, dt) => {
     const g = root.current;
     if (!g) return;
-    const delta = Math.min(dt, 0.065);
+    // Start the step timer only after this scene has submitted a frame.
+    if (!firstFrame.current)
+      firstFrame.current = requestAnimationFrame(() => onReady(scene));
+    const delta = Math.min(dt, 0.04);
     age.current += delta;
     const enter = Math.exp(-age.current * 7);
     const still = scene === "whiteboard";
@@ -94,14 +110,18 @@ class Boundary extends Component<{ children: ReactNode; fail: () => void }> {
     return this.state.failed ? null : this.props.children;
   }
 }
-export default function Flow({ fail, ...props }: Props & { fail: () => void }) {
+export default function Flow({
+  fail,
+  active,
+  ...props
+}: Props & { fail: () => void; active: boolean }) {
   return (
     <div className="world" aria-hidden="true">
       <Boundary fail={fail}>
         <Canvas
           orthographic
           camera={{ position: [0, 0, 10], zoom: 70, near: 0.1, far: 40 }}
-          dpr={[1, 1.65]}
+          dpr={[1, 1.4]}
           gl={{ antialias: true, alpha: true }}
           frameloop={props.visible ? "always" : "never"}
           onCreated={({ gl }) =>
@@ -121,7 +141,7 @@ export default function Flow({ fail, ...props }: Props & { fail: () => void }) {
             intensity={3.6}
             color="#be9bff"
           />
-          <Stage key={props.scene} {...props} />
+          {active && <Stage key={props.scene} {...props} />}
         </Canvas>
       </Boundary>
     </div>

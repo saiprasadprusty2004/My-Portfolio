@@ -1,6 +1,6 @@
 "use client";
-import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { motion, useInView, useScroll, useTransform } from "motion/react";
+import { memo, useRef } from "react";
 
 const motes = Array.from({ length: 32 }, (_, i) => ({
   x: ((i * 47) % 98) + 1,
@@ -8,9 +8,10 @@ const motes = Array.from({ length: 32 }, (_, i) => ({
   size: i % 6 === 0 ? 4 : 2,
   delay: -(i % 13) * 0.39,
 }));
-export default function Rank() {
+function Rank() {
   const ref = useRef<HTMLDivElement>(null);
 
+  const visible = useInView(ref, { margin: "120px 0px" });
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
@@ -42,7 +43,7 @@ export default function Rank() {
     [1.45, 1, 1, 1.55],
   );
   return (
-    <div id="valorant" ref={ref} className="rankSpace">
+    <div id="valorant" ref={ref} className="rankSpace" data-active={visible}>
       <motion.div className="rankAura" style={{ opacity }}>
         <motion.div
           className="dust"
@@ -75,3 +76,5 @@ export default function Rank() {
     </div>
   );
 }
+
+export default memo(Rank);

@@ -47,21 +47,28 @@ function Board({
   useEffect(() => {
     if (!ready) return;
 
+    const board = document.querySelector(".board")!;
     let frame = 0;
     let previous = 0;
     const progress = () => Math.max(0, Math.min(scrollY / innerHeight, 1.8));
     let position = progress();
     let target = position;
+    let offscreen = false;
     const draw = (time: number) => {
       frame = 0;
+      if (offscreen) return;
       // Use elapsed time so the damping feels consistent across refresh rates.
-      const elapsed = previous ? Math.min(70, time - previous) : 16;
+      const elapsed = previous ? Math.min(34, time - previous) : 16;
       previous = time;
       position += (target - position) * (1 - Math.exp(-elapsed / 92));
       const settled = Math.abs(target - position) < 0.0008;
       if (settled) position = target;
-      const turn = Math.min(position, 1);
-      const align = Math.max(0, position - 1) / 0.8;
+      // Round the direction change near About rather than snapping between
+      // two different angular velocities at exactly one viewport.
+      const blend = Math.max(0, Math.min(1, (position - 0.84) / 0.32));
+      const excess = position >= 1.16 ? position - 1 : 0.16 * blend * blend;
+      const turn = position - excess;
+      const align = excess / 0.8;
       api.current?.setNodeTransform(scene.spinId, {
         rotation: [
           0.035 + 0.37 * turn + 0.3 * align,
@@ -74,12 +81,30 @@ function Board({
     };
     const move = () => {
       target = progress();
-      if (!frame && target !== position) frame = requestAnimationFrame(draw);
+      if (!offscreen && !frame && target !== position)
+        frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(draw);
+    // Stop sending transform updates while the runtime is asleep. Resume
+    // directly at the new scroll position after jumping between sections.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        offscreen = !entry.isIntersecting;
+        previous = 0;
+        if (offscreen) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        } else {
+          position = target = progress();
+          if (!frame) frame = requestAnimationFrame(draw);
+        }
+      },
+      { rootMargin: "64px 0px" },
+    );
+    observer.observe(board);
     window.addEventListener("scroll", move, { passive: true });
     window.addEventListener("resize", move);
     return () => {
+      observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", move);
       window.removeEventListener("resize", move);
@@ -137,7 +162,8 @@ function Board({
         resolveAsset={resolveKeyboardAsset}
         api={api}
         style={{ width: "100%", height: "100%" }}
-        dpr={[1, 1.5]}
+        dpr={[1, 1.35]}
+        pauseWhenOffscreen
         transparent
         orbit={false}
         orthographic

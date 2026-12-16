@@ -782,3 +782,9 @@ h1 em {
     gap: 5px;
   }
 }
+
+.rankSpace[data-active="false"] .dust i,
+.rankSpace[data-active="false"] .gem::after,
+.rankSpace[data-active="false"] .gem i::before {
+  animation-play-state: paused;
+}

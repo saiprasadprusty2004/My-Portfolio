@@ -45,6 +45,33 @@ const { chromium } = require("playwright-core");
       await page.keyboard.press("y");
       await page.waitForTimeout(300);
       console.log(await page.locator(".hint").innerText());
+      if (width === 390) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+        await page.locator(".book").nth(6).click();
+        const canvas = page.locator('.visual.cube[data-ready="true"] canvas');
+        await canvas.waitFor();
+        const box = await canvas.boundingBox();
+        const x = Math.round(box.x + box.width * 0.8);
+        const y = Math.round(box.y + box.height / 2);
+        for (let dx = 0; dx <= 160; dx += 20) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: dx ? "touchMove" : "touchStart",
+            touchPoints: [{ x: x - dx, y }],
+          });
+        }
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.locator('.visual.sentiment[data-ready="true"]').waitFor();
+        await page.keyboard.press("Escape");
+        await cdp.send("Emulation.setTouchEmulationEnabled", {
+          enabled: false,
+        });
+        await cdp.detach();
+        console.log("Canvas swipe passed");
+      }
       if (width === 1440) {
         const dl = page.waitForEvent("download", { timeout: 8000 });
         await page.locator("[download]").click();
@@ -59,8 +86,26 @@ const { chromium } = require("playwright-core");
         const books = page.locator(".book");
         assert.equal(await books.count(), 18);
         await books.first().hover();
+        // A cold open must finish the cover before starting WebGL or
+        // counting down the first demo step.
+        await page.evaluate(() => {
+          window.turns = [];
+          document.addEventListener("animationend", (event) => {
+            if (event.animationName === "flipCover")
+              window.turns.push({
+                canvas: !!document.querySelector(".reader .visual canvas"),
+                steps: document.querySelectorAll(".reader .sequence .lit")
+                  .length,
+              });
+          });
+        });
         await books.first().click();
-        await page.locator(".reader[open] .visual canvas").waitFor();
+        await page
+          .locator('.reader[open] .visual[data-ready="true"] canvas')
+          .waitFor();
+        assert.deepEqual(await page.evaluate(() => window.turns), [
+          { canvas: false, steps: 1 },
+        ]);
         await page.locator(".visual").scrollIntoViewIfNeeded();
         await page.locator(".sequence .lit").nth(3).waitFor();
         console.log(await page.locator(".sequence .lit").last().innerText());
@@ -81,7 +126,9 @@ const { chromium } = require("playwright-core");
         const demos = new Set();
         for (let j = 0; j < 18; j++) {
           if (j) await page.keyboard.press("ArrowRight");
-          await page.locator(".reader .visual canvas").waitFor();
+          await page
+            .locator('.reader .visual[data-ready="true"] canvas')
+            .waitFor();
           await page.locator(".variants button").nth(1).focus();
           await page.keyboard.press("Enter");
           assert.equal(
@@ -106,6 +153,7 @@ const { chromium } = require("playwright-core");
     await page.waitForSelector(".flat");
     assert.equal(await page.locator(".magic").count(), 0);
     await page.locator(".book").first().click();
+    assert.equal(await page.locator(".turnLeaf").count(), 0);
     const scenes = new Set();
     const play = page.locator(".playDemo");
     for (let i = 0; i < 18; i++) {

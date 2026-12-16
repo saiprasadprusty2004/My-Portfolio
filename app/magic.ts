@@ -26,6 +26,7 @@ function skyObjects(rand: () => number, compact: boolean) {
     time: { value: 0 },
     power: { value: 0 },
     pixel: { value: 1 },
+    filament: { value: 0.0032 },
   };
   const strips = new T.BufferGeometry();
   const vertices: number[] = [],
@@ -55,6 +56,7 @@ function skyObjects(rand: () => number, compact: boolean) {
       vertexShader:
         current +
         `
+ uniform float filament;
  varying vec3 data;
  void main(){
  float a=position.x;
@@ -64,7 +66,7 @@ function skyObjects(rand: () => number, compact: boolean) {
  vec3 p=path(a,lane);
  vec2 tangent=normalize(path(a+.01,lane).xy-p.xy);
  vec2 normal=vec2(tangent.y,-tangent.x);
- p.xy+=normal*position.y*mix(.13,.0032,fine);
+ p.xy+=normal*position.y*mix(.13,filament,fine);
  data=position;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
@@ -74,13 +76,13 @@ function skyObjects(rand: () => number, compact: boolean) {
  varying vec3 data;
  void main(){
  float t=data.x;
- float lane=mod(data.z,3.)-1.;
+ float lane=mod(floor(data.z+.5),3.)-1.;
  float fine=step(2.5,data.z);
  float fade=.5+.5*cos(t*3.-time*.38+lane*2.);
  float strength=.07+.85*pow(fade,2.);
  float shine=pow(max(0.,cos(t-time*.32+lane*2.)),36.);
  vec3 color=tint(t+lane*.5)+.36*shine;
- float alpha=exp(-data.y*data.y*5.)*(strength+shine*.55)*mix(.17,.38,fine);
+ float alpha=exp(-data.y*data.y*5.)*(strength+shine*.55)*mix(.17,.29,fine);
  gl_FragColor=vec4(color,alpha);
  }`,
     }),
@@ -114,7 +116,9 @@ function skyObjects(rand: () => number, compact: boolean) {
  star=step(.986,seed);
  float blink=.55+.45*sin(time*(.64+seed)+position.x*35.);
  light=mix(tint(a),vec3(.9,.94,1.),star*.8)*(.22+.78*blink);
- gl_PointSize=pixel*(1.+seed*2.45+star*(12.+12.*blink)+power*2.);
+ float size=pixel*(1.+seed*2.45+star*(12.+12.*blink)+power*2.);
+ gl_PointSize=max(2.,size);
+ light*=min(1.,size*.5);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
       fragmentShader: `
@@ -224,6 +228,7 @@ export function startMagic(
   let slow = 0,
     w = 0,
     h = 0,
+    ratio = 1,
     last = 0,
     time = 0,
     frame = 0,
@@ -234,6 +239,8 @@ export function startMagic(
   let active = true,
     dirty = true,
     tilt = 0,
+    impulse = 0,
+    energy = 0,
     scroll = window.scrollY;
   const pointer = new T.Vector2(),
     target = new T.Vector2();
@@ -250,28 +257,35 @@ export function startMagic(
     const rect = board.getBoundingClientRect();
     const end = contact.getBoundingClientRect();
     atEnd = end.top < h + 80;
-    active = rect.bottom > -100 || atEnd;
+    active = (rect.bottom > -100 && rect.top < h + 100) || atEnd;
     const box = atEnd ? end : rect;
     anchorX = ((box.x + box.width * 0.5 - w * 0.5) * 2) / h;
     anchorY = 1 - ((box.y + box.height * (atEnd ? 0.64 : 0.5)) * 2) / h;
     radius = (atEnd ? Math.min(w * 0.81, 980) : box.width * 0.94) / h;
     scale = atEnd ? 0.56 : 1;
+    // Feather thin strands over at least three physical pixels. Otherwise
+    // sub-pixel motion makes the narrow highlights blink on and off.
+    uniforms.filament.value = Math.max(
+      0.0032,
+      3.3 / Math.max(1, radius * h * ratio),
+    );
     dirty = false;
+  }
+  function resolution(next: number) {
+    ratio = next;
+    uniforms.pixel.value = ratio * (w < 740 ? 0.8 : 1);
+    const width = Math.round(w * ratio),
+      height = Math.round(h * ratio);
+    if (canvas.width !== width || canvas.height !== height)
+      renderer.setSize(width, height, false);
+    dirty = true;
   }
   function resize() {
     w = canvas.clientWidth || innerWidth;
     h = canvas.clientHeight || innerHeight;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    const ratio = Math.min(
-      devicePixelRatio,
-      1.35,
-      Math.sqrt(1500000 / (w * h)),
-    );
-    uniforms.pixel.value = ratio * (w < 740 ? 0.75 : 1);
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(w, h, false);
-    dirty = true;
+    resolution(Math.min(devicePixelRatio, 1.3, Math.sqrt(1200000 / (w * h))));
     schedule();
   }
   function clearGlass() {
@@ -283,43 +297,47 @@ export function startMagic(
   }
   function tick(now: number) {
     frame = 0;
-    if (!dirty && !glass && now - last < 1000 / 65) {
-      schedule();
-      return;
-    }
     if (dirty) measure();
     if (!glass && !active) {
       if (!cleared) renderer.clear();
       cleared = true;
+      last = 0;
       return;
     }
     cleared = false;
-
-    if (glass) {
-      if (armed) fracture += Math.min(0.12, (now - last) * 0.0008);
+    // One draw per display frame. Loading, tab suspension and the time spent
+    // off screen must never advance the shatter or fling the orbit forward.
+    const elapsed = last ? Math.max(0, now - last) : 0;
+    const dt = Math.min(0.034, elapsed / 1000);
+    last = now;
+    if (glass && armed) {
+      fracture += dt / 1.28;
       glass.material.uniforms.time.value = fracture;
-      if (fracture > 1.03) {
+      if (fracture >= 0.96) {
         clearGlass();
         finish();
       }
     }
-    // Ease GPU load if sustained frame times exceed the display budget.
-    if (!glass && active && now - last > 42 && now - last < 300) slow++;
+    if (!glass && active && elapsed > 26 && elapsed < 250) slow++;
     else slow = Math.max(0, slow - 1);
-    if (slow >= 12 && renderer.getPixelRatio() > 0.76) {
-      const ratio = Math.max(0.75, renderer.getPixelRatio() * 0.8);
-      renderer.setPixelRatio(ratio);
-      uniforms.pixel.value = ratio * (w < 740 ? 0.75 : 1);
+    if (slow >= 16 && ratio > 0.76) {
+      resolution(Math.max(0.75, ratio * 0.82));
       slow = 0;
     }
-    const dt = Math.min(0.075, (now - last) / 1000);
-    last = now;
-    time += dt;
-    pointer.lerp(target, 1 - Math.exp(-dt * 3));
-    tilt *= Math.exp(-dt * 5);
-    uniforms.power.value *= Math.exp(-dt * 3);
-    group.visible = !glass && active;
+    // The first opaque frame warms the orbit shaders under the glass.
+    group.visible = active && (!glass || !armed);
     if (group.visible) {
+      time += dt;
+      pointer.lerp(target, 1 - Math.exp(-dt * 4.5));
+      tilt = T.MathUtils.damp(tilt, impulse, 13, dt);
+      impulse *= Math.exp(-dt * 5);
+      uniforms.power.value = T.MathUtils.damp(
+        uniforms.power.value,
+        energy,
+        18,
+        dt,
+      );
+      energy *= Math.exp(-dt * 3);
       group.position.set(
         anchorX + pointer.x * 0.035,
         anchorY + pointer.y * 0.04,
@@ -337,8 +355,8 @@ export function startMagic(
     if (glass ? armed : active) schedule();
   }
   function onScroll() {
-    tilt = T.MathUtils.clamp(
-      tilt + (scroll - window.scrollY) * 0.00032,
+    impulse = T.MathUtils.clamp(
+      impulse + (scroll - window.scrollY) * 0.00026,
       -0.11,
       0.11,
     );
@@ -349,11 +367,15 @@ export function startMagic(
   function aim(e: PointerEvent) {
     target.set((e.clientX / w) * 2 - 1, 1 - (e.clientY / h) * 2);
   }
+  function center() {
+    target.set(0, 0);
+  }
   function pulse() {
-    uniforms.power.value = 1;
+    energy = 1;
     schedule();
   }
   function visibility() {
+    last = 0;
     if (document.hidden) {
       cancelAnimationFrame(frame);
       frame = 0;
@@ -368,12 +390,15 @@ export function startMagic(
   window.addEventListener("resize", resize);
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("pointermove", aim, { passive: true });
+  document.addEventListener("pointerleave", center);
   window.addEventListener("skillpulse", pulse);
   document.addEventListener("visibilitychange", visibility);
   resize();
   return {
     reveal() {
+      if (armed) return;
       armed = true;
+      last = 0;
       schedule();
     },
     dispose() {
@@ -383,6 +408,7 @@ export function startMagic(
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", aim);
+      document.removeEventListener("pointerleave", center);
       window.removeEventListener("skillpulse", pulse);
       document.removeEventListener("visibilitychange", visibility);
       clearGlass();

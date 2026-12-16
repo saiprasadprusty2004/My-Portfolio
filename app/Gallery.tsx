@@ -1,6 +1,13 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useState, useRef, useEffect } from "react";
+import {
+  memo,
+  useCallback,
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+} from "react";
 import { useInView } from "motion/react";
 import {
   FiArrowUpRight,
@@ -12,32 +19,31 @@ import {
   FiPause,
   FiRotateCcw,
 } from "react-icons/fi";
-import { projects } from "./projects";
+import { projects, type Scene } from "./projects";
 import { guides, demoSteps } from "./guides";
 import "./demos.css";
 import ProjectFinder, { useFavorites, SaveProject } from "./ProjectFinder";
-import { Books, Cover, volume } from "./Books";
+import { BookMark, Books, Cover, volume } from "./Books";
 import Preview from "./Previews";
 import { github } from "./data";
 
-const Flow = dynamic(() => import("./Flow"), { ssr: false });
+const loadFlow = () => import("./Flow");
+const Flow = dynamic(loadFlow, { ssr: false });
 
 const stageMs = 1750;
 
-export default function Gallery({
-  live,
-  reduce,
-}: {
-  live: boolean;
-  reduce: boolean;
-}) {
+function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const visual = useRef<HTMLDivElement>(null);
-  const nearby = useInView(visual, { once: true, margin: "320px 0px" });
+  const nearby = useInView(ref, { once: true, margin: "480px 0px" });
   const inFrame = useInView(visual, { amount: 0.4 });
   const [index, select] = useState(0);
   const reader = useRef<HTMLDialogElement>(null);
-  const [opened, setOpened] = useState(false);
+  const [phase, setPhase] = useState<"shelf" | "turning" | "reading">("shelf");
+  const [started, setStarted] = useState(false);
+  const [rendered, setRendered] = useState<Scene | null>(null);
+  const opened = phase !== "shelf";
+  const reading = phase === "reading" || (opened && reduce);
   const favorites = useFavorites();
   const [choice, setChoice] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -46,8 +52,44 @@ export default function Gallery({
   const [take, replay] = useState(0);
   const running = playback === "play" && !reduce && stage < 3;
   const project = projects[index];
-  const visible = opened && inFrame;
-  const interactive = nearby && live && !failed;
+  const interactive = live && !failed;
+  const ready = !interactive || rendered === project.scene;
+  const visible = reading && inFrame && ready;
+
+  // Fetch the module on approach. Creating its WebGL context and compiling
+  // a model are deliberately outside the cover animation.
+  useEffect(() => {
+    if (nearby && interactive) void loadFlow().catch(() => setFailed(true));
+  }, [nearby, interactive]);
+
+  useLayoutEffect(() => {
+    const dialog = reader.current;
+    if (!dialog || !opened) return;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    const cover = dialog.querySelector<HTMLElement>(".turnLeaf");
+    if (!cover) return;
+    const animations = cover.getAnimations();
+    const spread = dialog.querySelector(".showcase")?.getAnimations() ?? [];
+    const entrance = [...animations, ...spread];
+    // Paint the initial pose before starting the timeline, even on cold opens.
+    entrance.forEach((a) => a.pause());
+    let cancelled = false;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        entrance.forEach((a) => a.play());
+        Promise.allSettled(animations.map((a) => a.finished)).then(() => {
+          if (cancelled || !dialog.open) return;
+          setStarted(true);
+          setPhase("reading");
+        });
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [opened]);
   const guide = guides[project.scene];
   function tryOption(i: number) {
     setChoice(i);
@@ -100,7 +142,7 @@ export default function Gallery({
       });
     };
   }, [playback, reduce]);
-  function choose(next: number) {
+  const choose = useCallback((next: number) => {
     setChoice(
       projects[(next + projects.length) % projects.length].scene === "search"
         ? 5
@@ -111,30 +153,40 @@ export default function Gallery({
     setPlayback("play");
     replay((t) => t + 1);
     reader.current?.scrollTo({ top: 0, behavior: "instant" });
-  }
-  function openBook(i: number) {
-    const dialog = reader.current;
-    if (!dialog) return;
-    const rect = ref.current
-      ?.querySelectorAll(".book")
-      [i].getBoundingClientRect();
-    if (rect) {
-      dialog.style.setProperty(
-        "--from-x",
-        rect.left + rect.width / 2 - window.innerWidth / 2 + "px",
-      );
-      dialog.style.setProperty(
-        "--from-y",
-        rect.top + rect.height / 2 - window.innerHeight / 2 + "px",
-      );
-    }
-    choose(i);
-    setOpened(true);
-    dialog.showModal();
-  }
+  }, []);
+  const openBook = useCallback(
+    (i: number) => {
+      const dialog = reader.current;
+      if (!dialog || dialog.open) return;
+      const rect = ref.current
+        ?.querySelectorAll(".book")
+        [i].getBoundingClientRect();
+      if (rect) {
+        dialog.style.setProperty(
+          "--from-x",
+          rect.left +
+            rect.width / 2 -
+            (window.innerWidth <= 900
+              ? Math.max(12, (window.innerWidth - 610) / 2)
+              : window.innerWidth / 2) +
+            "px",
+        );
+        dialog.style.setProperty(
+          "--from-y",
+          rect.top + rect.height / 2 - window.innerHeight / 2 + "px",
+        );
+      }
+      choose(i);
+      setRendered(null);
+      setPhase(reduce ? "reading" : "turning");
+      if (reduce) setStarted(true);
+    },
+    [choose, reduce],
+  );
   // Keep vertical scrolling native. Only capture a finger once the user
   // has moved horizontally, and let the first and last previews resist.
   const gesture = useRef<{
+    pointerId: number;
     x: number;
     y: number;
     t: number;
@@ -142,11 +194,15 @@ export default function Gallery({
   } | null>(null);
   function releaseSwipe(e: React.PointerEvent<HTMLDivElement>) {
     const start = gesture.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+    // Touch starts with implicit capture on the canvas. Its bubbling loss
+    // during the handoff to the panel is not the end of the swipe.
+    if (e.type === "lostpointercapture" && e.target !== e.currentTarget) return;
     gesture.current = null;
     const surface = e.currentTarget;
     surface.style.transform = "";
     delete surface.dataset.drag;
-    if (!start?.dragging || e.type !== "pointerup") return;
+    if (!start.dragging || e.type !== "pointerup") return;
     const distance = e.clientX - start.x;
     const speed = distance / Math.max(16, e.timeStamp - start.t);
     if (
@@ -167,6 +223,7 @@ export default function Gallery({
       )
         return;
       gesture.current = {
+        pointerId: e.pointerId,
         x: e.clientX,
         y: e.clientY,
         t: e.timeStamp,
@@ -175,7 +232,7 @@ export default function Gallery({
     },
     onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
       const start = gesture.current;
-      if (!start || !e.isPrimary) return;
+      if (!start || start.pointerId !== e.pointerId) return;
       const dx = e.clientX - start.x;
       if (!start.dragging) {
         if (Math.abs(dx) < 8) return;
@@ -221,7 +278,9 @@ export default function Gallery({
         ref={reader}
         className="reader"
         aria-labelledby="bookTitle"
-        onClose={() => setOpened(false)}
+        onClose={() => {
+          if (!reader.current?.open) setPhase("shelf");
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) reader.current?.close();
         }}
@@ -272,24 +331,32 @@ export default function Gallery({
                 ref={visual}
                 className={"visual " + project.scene}
                 data-visible={visible}
+                data-ready={ready}
                 role="group"
                 aria-label={project.title + " example"}
               >
+                {interactive && <BookMark scene={project.scene} />}
                 {interactive ? (
-                  <Flow
-                    fail={() => setFailed(true)}
-                    take={take}
-                    scene={project.scene}
-                    step={stage}
-                    choice={choice}
-                    choose={tryOption}
-                    advance={advance}
-                    draw={(step) => {
-                      setStage(step);
-                      setPlayback("seek");
-                    }}
-                    visible={visible && playback !== "pause"}
-                  />
+                  started && (
+                    <Flow
+                      active={reading}
+                      onReady={setRendered}
+                      fail={() => setFailed(true)}
+                      take={take}
+                      scene={project.scene}
+                      step={stage}
+                      choice={choice}
+                      choose={tryOption}
+                      advance={advance}
+                      draw={(step) => {
+                        setStage(step);
+                        setPlayback("seek");
+                      }}
+                      visible={
+                        reading && inFrame && (!ready || playback !== "pause")
+                      }
+                    />
+                  )
                 ) : (
                   <Preview
                     key={project.repo + take}
@@ -416,9 +483,11 @@ export default function Gallery({
             </div>
           </article>
 
-          {opened && <Cover index={index} />}
+          {phase === "turning" && <Cover index={index} />}
         </div>
       </dialog>
     </div>
   );
 }
+
+export default memo(Gallery);

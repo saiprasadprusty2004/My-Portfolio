@@ -53,10 +53,11 @@ export function Pose({
     if (!g) return;
     age.current += dt;
     const k = 1 - Math.exp(-speed * dt);
-    for (const [i, axis] of axes.entries()) {
+    for (let i = 0; i < 3; i++) {
+      const axis = axes[i];
       g.position[axis] +=
         (at[i] +
-          (i === 1 ? Math.sin(age.current * 1.6) * bob : 0) -
+          (i === 1 && bob ? Math.sin(age.current * 1.6) * bob : 0) -
           g.position[axis]) *
         k;
       g.rotation[axis] += (rot[i] - g.rotation[axis]) * k;

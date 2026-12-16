@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import {
   FiZap,
   FiBookOpen,
@@ -61,7 +61,15 @@ export function Cover({ index }: { index: number }) {
     </div>
   );
 }
-export function Books({
+export function BookMark({ scene }: { scene: Scene }) {
+  const [, Icon] = bindings[scene];
+  return (
+    <div className="bookMark" aria-hidden="true">
+      <Icon />
+    </div>
+  );
+}
+export const Books = memo(function Books({
   open,
   saved,
 }: {
@@ -70,16 +78,7 @@ export function Books({
 }) {
   return (
     <div className="library" aria-label="Project books" role="group">
-      {/* The frame clips unused compartments as the grid changes from one to three rows. */}
-      <div className="caseInterior" aria-hidden="true">
-        {[0, 1, 2].map((row) => (
-          <div className="bay" key={row}>
-            <span className="canopy" />
-            <span className="bayLight" />
-            <span className="plank" />
-          </div>
-        ))}
-      </div>
+      <div className="caseInterior" aria-hidden="true" />
       {projects.map((p, i) => {
         const [name, Icon, color, height] = bindings[p.scene];
         return (
@@ -89,23 +88,6 @@ export function Books({
             aria-label={"Open " + p.title}
             aria-haspopup="dialog"
             onClick={() => open(i)}
-            onPointerMove={(event) => {
-              if (
-                event.pointerType !== "mouse" ||
-                window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              )
-                return;
-              const book = event.currentTarget;
-              const rect = book.getBoundingClientRect();
-              book.style.setProperty(
-                "--glint-x",
-                event.clientX - rect.left + "px",
-              );
-              book.style.setProperty(
-                "--glint-y",
-                event.clientY - rect.top + rect.height * 0.09 + "px",
-              );
-            }}
             style={
               { "--binding": color, "--height": height + "%" } as CSSProperties
             }
@@ -132,4 +114,4 @@ export function Books({
       })}
     </div>
   );
-}
+});

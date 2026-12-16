@@ -33,13 +33,12 @@ export default function Atmosphere({
       finish();
     };
     node.addEventListener("webglcontextlost", failed);
-    const guard = setTimeout(() => {
-      controller.current?.reveal();
-      finish();
-    }, 4800);
+    // Only guard the import. An in-progress shatter owns its own clock.
+    const guard = setTimeout(finish, 4800);
     import("./magic")
       .then(({ startMagic }) => {
         if (canceled) return;
+        clearTimeout(guard);
         const skip =
           node.dataset.phase === "done" ||
           (!!location.hash && location.hash !== "#Home");
@@ -48,6 +47,7 @@ export default function Atmosphere({
         setAvailable(true);
       })
       .catch(() => {
+        clearTimeout(guard);
         if (!canceled) failed();
       });
     return () => {
@@ -60,14 +60,22 @@ export default function Atmosphere({
   }, [live]);
   useEffect(() => {
     if (!available || phase !== "loading") return;
-    const id = setTimeout(
-      () => {
-        controller.current?.reveal();
-        setPhase("opening");
-      },
-      ready ? 80 : 720,
-    );
-    return () => clearTimeout(id);
+    // Let the keyboard submit its first draw before breaking the pane.
+    // Slow or unavailable assets have a bounded wait.
+    let frame = 0;
+    function reveal() {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          controller.current?.reveal();
+          setPhase("opening");
+        });
+      });
+    }
+    const id = setTimeout(reveal, ready ? 80 : 3400);
+    return () => {
+      clearTimeout(id);
+      cancelAnimationFrame(frame);
+    };
   }, [available, phase, ready]);
   return (
     <>

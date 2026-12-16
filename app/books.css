@@ -64,8 +64,7 @@
     inset 0 0 0 1px #050819,
     0 5px 0 #171b33,
     0 10px 0 -1px #0c0f21,
-    0 29px 56px -12px #000c,
-    0 0 80px #6453ca19;
+    0 24px 42px -12px #000b;
 }
 .library::before {
   content: "";
@@ -74,9 +73,6 @@
   pointer-events: none;
   border: 1px solid #cfe3ff38;
   border-radius: 19px;
-  box-shadow:
-    0 -2px 2px #d3e3ff2b,
-    inset 0 2px 3px #07092277;
 }
 .caseInterior {
   position: absolute;
@@ -85,135 +81,8 @@
   overflow: hidden;
   pointer-events: none;
   border-radius: 9px;
-  display: grid;
-  grid-auto-rows: calc(var(--row) + var(--headroom) + var(--ledge));
-}
-.bay {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse 75% 90% at 45% -20%, #7674ed5e, transparent),
-    linear-gradient(90deg, #080b1d, #121a37 24%, #151a38 64%, #0b0f29);
-  box-shadow: inset 0 0 36px 14px #030515e0;
-}
-
-.bay::before,
-.bay::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: var(--depth);
-  clip-path: polygon(
-    0 0,
-    100% var(--depth),
-    100% calc(100% - var(--ledge) - 5px),
-    0 100%
-  );
-  background:
-    linear-gradient(
-      180deg,
-      #03051b,
-      #4d5888 12%,
-      #1c244a 37%,
-      #111938 81%,
-      #6672a5 98%
-    ),
-    linear-gradient(90deg, #ffffff44, #000a);
-  background-blend-mode: overlay;
-  box-shadow:
-    inset -1px 0 #b5ccff54,
-    inset 2px 0 4px #030518a1;
-}
-.bay::before {
-  left: 0;
-}
-.bay::after {
-  right: 0;
-  transform: scaleX(-1);
-}
-.canopy {
-  display: block;
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--depth);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    calc(100% - var(--depth)) 100%,
-    var(--depth) 100%
-  );
-  background: linear-gradient(#080c1b, #273259 45%, #11172b 95%, #6377a680);
-}
-.bayLight {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  height: 3px;
-  top: calc(var(--depth) * 0.65);
-  z-index: 1;
-  border-radius: 9px;
-  background: linear-gradient(
-    90deg,
-    #7eacff,
-    #dcf6ff 22%,
-    #e7e9ff 60%,
-    #bda4ff
-  );
-  box-shadow:
-    0 0 5px #e2f8ff,
-    0 1px 11px 1px #669bff,
-    0 7px 27px 6px #6878f099;
-}
-.bayLight::after {
-  content: "";
-  position: absolute;
-  inset: 0 -6% auto;
-  height: calc(var(--headroom) * 1.8);
-  background: linear-gradient(180deg, #b1dbff33, transparent);
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 18%,
-    #000 82%,
-    transparent
-  );
-}
-.plank {
-  display: block;
-  position: absolute;
-  z-index: 1;
-  inset: auto 0 0;
-  height: calc(var(--ledge) + 19px);
-  clip-path: polygon(
-    var(--depth) 0,
-    calc(100% - var(--depth)) 0,
-    100% 80%,
-    100% 100%,
-    0 100%,
-    0 80%
-  );
-  background: linear-gradient(#13172c, #536094 46%, #252e52 75%, #717fb1);
-}
-.plank::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 36%;
-  border-top: 1px solid #dfedffda;
-  background:
-    linear-gradient(
-      90deg,
-      #8596be4d,
-      transparent 17%,
-      #8a83ef2e 48%,
-      transparent 80%,
-      #767fbd66
-    ),
-    linear-gradient(#515c85, #272d51 32%, #1d223b 74%, #727caf 86%, #13152c);
-  box-shadow:
-    0 -1px 4px #b5bfff8f,
-    0 -7px 18px #8da2ff5c;
+  background: #10152e url("/shelf/bay.webp") top center / 100%
+    calc(var(--row) + var(--headroom) + var(--ledge)) repeat-y;
 }
 .library .book {
   position: relative;
@@ -225,8 +94,10 @@
   padding: 0;
   min-width: 0;
   perspective: 980px;
-  transition: none;
+  z-index: 0;
+  transition: z-index 0s 0.38s;
   transform: none;
+  scale: none;
   isolation: isolate;
   outline-offset: 4px;
   --ice: color-mix(in srgb, var(--binding), white 58%);
@@ -237,17 +108,8 @@
   position: absolute;
   inset: 100% 2% auto;
   height: calc(var(--ledge) * 0.46);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--binding) 15%,
-    var(--ice) 18%,
-    var(--binding) 25%,
-    var(--binding) 84%,
-    transparent
-  );
-  opacity: 0.76;
-  mask-image: linear-gradient(black, transparent);
+  background: linear-gradient(var(--binding), transparent);
+  opacity: 0.66;
   transition: opacity 0.4s;
   pointer-events: none;
 }
@@ -258,50 +120,15 @@
   pointer-events: none;
   transform-style: preserve-3d;
   transform-origin: left center;
-  transition: transform 0.55s cubic-bezier(0.19, 0.86, 0.22, 1);
+  transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg);
+  transition: transform 0.42s cubic-bezier(0.22, 0.68, 0.27, 1);
 }
 .spine,
 .jacket,
 .turnLeaf {
-  --tint: color-mix(in srgb, var(--binding) 46%, transparent);
   --edge: color-mix(in srgb, var(--binding), white 59%);
-  background-color: var(--tint);
-  background-image:
-    linear-gradient(
-      90deg,
-      #f2faff36,
-      #5d70b511 3%,
-      #fff3 7%,
-      #fff1 13%,
-      transparent 24% 72%,
-      #03051c36 91%,
-      #fff2 95%,
-      transparent
-    ),
-    linear-gradient(
-      154deg,
-      #efffff51,
-      transparent 17%,
-      #edfaff18 17.3%,
-      #dbe9ff07 30%,
-      transparent 30.3% 62%,
-      #d3efff12 62.3%,
-      transparent 80%
-    ),
-    linear-gradient(
-      180deg,
-      var(--binding) -25%,
-      #0b0e322e 38%,
-      #070e2e61 72%,
-      var(--tint)
-    );
-  box-shadow:
-    inset 0 1px 1px #ffffffc9,
-    inset 2px 0 3px #e1faff44,
-    inset -2px 1px 3px #0b0d2766,
-    inset 0 -4px 8px var(--tint),
-    inset 0 -1px 1px var(--edge),
-    0 2px 5px #010319bd;
+  background: color-mix(in srgb, var(--binding) 64%, transparent)
+    url("/shelf/glass.webp") center / 100% 100% no-repeat;
   border: 1px solid color-mix(in srgb, var(--edge) 58%, transparent);
 }
 .spine {
@@ -313,40 +140,29 @@
   border-radius: 9px 9px 6px 6px;
   padding: 23px 0 16px;
   color: #f6f8ff;
-  text-shadow: 0 1px 4px #070a20;
+  text-shadow: 0 1px #070a2080;
   overflow: hidden;
 }
-.spine::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 6px 6px 4px 4px;
-  border-top: 1px solid #effdff8f;
-  border-bottom: 2px solid var(--tint);
-  box-shadow:
-    inset 0 10px 13px -9px var(--edge),
-    inset 0 -8px 12px -8px var(--binding);
-}
+/* Slide a single reflection within the glass. Moving the pointer never
+   changes the gradient or the geometry of the hit target. */
 .spine::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -25% 0;
   opacity: 0;
   background:
-    radial-gradient(
-      ellipse 66px 88px at var(--glint-x, 20%) var(--glint-y, 27%),
-      #fff7,
-      transparent
-    ),
-    linear-gradient(155deg, transparent 35%, #fff3 42%, transparent 49%);
-  transition: opacity 0.36s;
+    radial-gradient(ellipse 75px 94px at 14% 36%, #fff6, transparent),
+    linear-gradient(155deg, transparent 37%, #fff3 43%, transparent 49%);
+  transform: translateY(-15%);
+  transition:
+    opacity 0.3s,
+    transform 0.55s cubic-bezier(0.22, 0.68, 0.27, 1);
 }
 .spine > svg {
   font-size: clamp(20px, 1.9vw, 27px);
   color: var(--ice);
   stroke-width: 1.75;
   flex: none;
-  filter: drop-shadow(0 0 5px var(--binding));
 }
 .spine strong {
   flex: 1;
@@ -413,13 +229,16 @@
   background: repeating-linear-gradient(#e7e6e0 0 1px, #acabc3 1px 2px);
   backface-visibility: hidden;
 }
-.book:is(:hover, :focus-visible) {
-  z-index: 2;
-}
-.book:is(:hover, :focus-visible)::before {
+/* Keep each slot stationary, including the half-gap to its neighbor.
+   A returning binding stays above the shelf until it has settled. */
+.book::before {
   content: "";
   position: absolute;
-  inset: -12% 0 0;
+  inset: -11% -2px 0;
+}
+.library .book:is(:hover, :focus-visible) {
+  z-index: 2;
+  transition-delay: 0s;
 }
 .book:is(:hover, :focus-visible)::after {
   opacity: 0.17;
@@ -427,25 +246,14 @@
 .book:is(:hover, :focus-visible) .binding {
   transform: translate3d(-6%, -9%, 92px) rotateY(-19deg) rotateX(-6deg);
 }
-.book:is(:hover, :focus-visible) .spine {
-  border-color: var(--ice);
-  background-color: color-mix(in srgb, var(--binding) 56%, #0c102afa);
-  box-shadow:
-    inset 1px 1px 4px #fff9,
-    inset -2px 0 15px var(--binding),
-    -12px 18px 25px #0303158f,
-    0 0 16px var(--tint);
-}
 .book:is(:hover, :focus-visible) .spine::after {
-  opacity: 0.65;
+  transform: translateY(7%);
+  opacity: 0.76;
 }
 .book:last-child:is(:hover, :focus-visible) .binding {
   transform: translate3d(-29%, -9%, 90px) rotateY(-10deg) rotateX(-6deg);
 }
-.book:active .binding {
-  transition-duration: 0.15s;
-  translate: 0 -5px;
-}
+
 @media (max-width: 1100px) {
   .library {
     grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -453,6 +261,9 @@
     --headroom: 62px;
     --depth: 20px;
     --frame: 12px;
+  }
+  .caseInterior {
+    background-image: url("/shelf/tablet.webp");
   }
   .spine strong {
     font-size: 16px;
@@ -470,6 +281,9 @@
   }
 }
 @media (max-width: 740px) {
+  .book::before {
+    inset: -8% -1px 0;
+  }
   .library {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     --row: 255px;
@@ -488,8 +302,8 @@
   .libraryBar > span {
     font-size: 14px;
   }
-  .bayLight {
-    height: 2px;
+  .caseInterior {
+    background-image: url("/shelf/compact.webp");
   }
   .spine {
     padding: 17px 0 10px;
@@ -547,8 +361,7 @@ body:has(.reader[open]) {
   flex-direction: column;
 }
 .reader::backdrop {
-  background: #03040eef;
-  backdrop-filter: blur(15px);
+  background: radial-gradient(ellipse at center, #0a0b23f2, #03040ef7);
 }
 .spread {
   width: min(1280px, 100%);
@@ -603,7 +416,7 @@ body:has(.reader[open]) {
     0 8px 0 #595572,
     0 13px 1px #292540,
     0 30px 65px #000a;
-  animation: openSpread 0.76s cubic-bezier(0.2, 0.78, 0.2, 1) both;
+  animation: openSpread 0.82s cubic-bezier(0.22, 0.68, 0.25, 1) backwards;
 }
 .spread .demoPanel {
   padding: clamp(20px, 2.1vw, 36px);
@@ -637,7 +450,8 @@ body:has(.reader[open]) {
   box-shadow:
     inset 16px 0 30px #0004,
     0 0 40px #0007;
-  animation: flipCover 0.92s cubic-bezier(0.37, 0.02, 0.17, 1) both;
+  will-change: transform, opacity;
+  animation: flipCover 0.96s linear both;
 }
 .turnLeaf strong {
   font:
@@ -653,40 +467,64 @@ body:has(.reader[open]) {
   letter-spacing: 0.2em;
   font-size: 13px;
 }
+/* Matching transform functions interpolate the hinge angle directly. */
 @keyframes flipCover {
   0% {
-    opacity: 0;
-    transform: translate3d(var(--from-x), var(--from-y), 0) scale(0.12, 0.42)
-      rotateY(-64deg);
+    opacity: 0.5;
+    transform: translate3d(var(--from-x), var(--from-y), 0) scale(0.16, 0.48)
+      rotateY(-61deg);
+    animation-timing-function: cubic-bezier(0.22, 0.68, 0.28, 1);
   }
   16% {
     opacity: 1;
   }
-  33% {
-    opacity: 1;
-    transform: translateX(-24%) scale(0.88) rotateY(-14deg);
+  36% {
+    transform: translate3d(0, 0, 0) scale(1, 1) rotateY(-12deg);
+    animation-timing-function: cubic-bezier(0.4, 0.03, 0.21, 1);
   }
-  46% {
-    transform: translateX(0) rotateY(-25deg);
-  }
-  78% {
+  74% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotateY(-179deg);
+    transform: translate3d(0, 0, 0) scale(1, 1) rotateY(-179deg);
   }
 }
 @keyframes openSpread {
   0%,
-  28% {
+  32% {
     opacity: 0;
-    scale: 0.78 0.96;
+    transform: scale(0.84, 0.96);
   }
   100% {
     opacity: 1;
-    scale: 1;
+    transform: scale(1);
   }
+}
+.bookMark {
+  display: grid;
+  place-items: center;
+  color: #bcb9ff;
+  font-size: clamp(56px, 16cqw, 88px);
+  pointer-events: none;
+  transition: opacity 0.24s;
+}
+.bookMark svg {
+  stroke-width: 1;
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+.visual[data-ready="true"] .bookMark {
+  opacity: 0;
+}
+.visual[data-ready="true"] .bookMark svg {
+  animation: none;
+}
+.visual .world {
+  opacity: 0;
+  transition: opacity 0.26s;
+}
+.visual[data-ready="true"] .world {
+  opacity: 1;
 }
 @media (max-width: 900px) {
   .reader {
@@ -733,7 +571,4 @@ body:has(.reader[open]) {
   .readerBar > span {
     display: none;
   }
-}
-.reader[open] .spread .showcase {
-  animation-fill-mode: backwards;
 }

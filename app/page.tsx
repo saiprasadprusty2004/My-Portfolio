@@ -76,13 +76,38 @@ function Stat({
     </div>
   );
 }
+function Role({ reduce }: { reduce: boolean }) {
+  const [role, rotate] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = useInView(ref);
+  useEffect(() => {
+    if (reduce || !visible) return;
+    const timer = setInterval(() => rotate((x) => (x + 1) % 3), 3500);
+    return () => clearInterval(timer);
+  }, [reduce, visible]);
+  return (
+    <div ref={ref} className="role">
+      <span>&gt;_</span>{" "}
+      <motion.strong
+        key={reduce ? 0 : role}
+        initial={{ opacity: 0.4 }}
+        animate={{ opacity: 1 }}
+      >
+        {
+          ["Software Engineer", "Full-Stack Developer", "AI Developer"][
+            reduce ? 0 : role
+          ]
+        }
+      </motion.strong>
+    </div>
+  );
+}
 export default function Home() {
   const [selected, setSelected] = useState(-1),
     [ready, setReady] = useState(false),
     [reduce, setReduce] = useState(false),
     [graphics, enable] = useState<boolean | null>(null),
     [open, toggle] = useState(false),
-    [role, rotate] = useState(0),
     [current, mark] = useState("Home");
   const live = !!graphics && !reduce;
   const pick = useCallback((i: number) => {
@@ -147,17 +172,13 @@ export default function Home() {
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("keydown", key);
-    const timer = reduce
-      ? undefined
-      : setInterval(() => rotate((x) => (x + 1) % 3), 3500);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
-      clearInterval(timer);
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("keydown", key);
     };
-  }, [live, pick, reduce]);
+  }, [live, pick]);
   return (
     <>
       <Atmosphere
@@ -270,22 +291,7 @@ export default function Home() {
                     <em>Prusty.</em>
                   </span>
                 </h1>
-                <div className="role">
-                  <span>&gt;_</span>{" "}
-                  <motion.strong
-                    key={reduce ? 0 : role}
-                    initial={{ opacity: 0.4 }}
-                    animate={{ opacity: 1 }}
-                  >
-                    {
-                      [
-                        "Software Engineer",
-                        "Full-Stack Developer",
-                        "AI Developer",
-                      ][reduce ? 0 : role]
-                    }
-                  </motion.strong>
-                </div>
+                <Role reduce={reduce} />
                 <p>
                   I build full-stack applications, AI-powered tools, and
                   reliable distributed systems.
