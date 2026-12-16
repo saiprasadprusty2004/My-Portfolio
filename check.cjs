@@ -1,3 +1,4 @@
+const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
 (async () => {
   require("fs").mkdirSync("test-results", { recursive: true });
@@ -7,10 +8,11 @@ const { chromium } = require("playwright-core");
     args: ["--enable-unsafe-swiftshader"],
   });
   try {
+    const errors = [];
     const page = await browser.newPage({ deviceScaleFactor: 0.6 });
-    page.on("pageerror", (e) => console.log("error", e.message.slice(0, 180)));
+    page.on("pageerror", (e) => errors.push(e.message.slice(0, 250)));
     page.on("console", (m) => {
-      if (m.type() === "error") console.log(m.text().slice(0, 180));
+      if (m.type() === "error") errors.push(m.text().slice(0, 480));
     });
     for (const [width, height] of [
       [1440, 900],
@@ -20,7 +22,13 @@ const { chromium } = require("playwright-core");
       await page.setViewportSize({ width, height });
       await page.goto(process.env.PORTFOLIO_URL || "http://127.0.0.1:3193");
       await page.locator(".boot").waitFor({ state: "hidden", timeout: 30000 });
-      await page.waitForTimeout(400);
+      await page.locator('.magic[data-phase="done"]').waitFor();
+      await page.locator(".keyGhost").waitFor({ state: "detached" });
+      await page.waitForTimeout(800);
+      assert.equal(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+        true,
+      );
       console.log(
         width,
         await page.evaluate(() => [
@@ -47,16 +55,57 @@ const { chromium } = require("playwright-core");
             .scrollIntoView({ behavior: "instant" }),
         );
         await page.waitForTimeout(2000);
+
+        const books = page.locator(".book");
+        assert.equal(await books.count(), 18);
+        await books.first().hover();
+        await books.first().click();
+        await page.locator(".reader[open] .visual canvas").waitFor();
         await page.locator(".visual").scrollIntoViewIfNeeded();
         await page.locator(".sequence .lit").nth(3).waitFor();
         console.log(await page.locator(".sequence .lit").last().innerText());
         await page.screenshot({ path: "test-results/demo.jpg" });
+        await page.locator(".saveProject").click();
+        await page.locator(".backShelf").click();
+        await page.locator(".searchToggle").click();
+        await page.locator(".matches button").first().waitFor();
+        await page.locator(".finder input").fill("algorithms");
+        await page.keyboard.press("Enter");
+        await page
+          .getByRole("heading", { name: "Algorithms notebook" })
+          .waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator(".reader").waitFor({ state: "hidden" });
+        await books.first().focus();
+        await page.keyboard.press("Enter");
+        const demos = new Set();
+        for (let j = 0; j < 18; j++) {
+          if (j) await page.keyboard.press("ArrowRight");
+          await page.locator(".reader .visual canvas").waitFor();
+          await page.locator(".variants button").nth(1).focus();
+          await page.keyboard.press("Enter");
+          assert.equal(
+            await page
+              .locator(".variants button")
+              .nth(1)
+              .getAttribute("aria-pressed"),
+            "true",
+          );
+          assert.ok(
+            (await page.locator("#instructions").innerText()).length > 15,
+          );
+          await page.locator(".sequence button").last().click();
+          demos.add(await page.locator("#bookTitle").innerText());
+        }
+        assert.equal(demos.size, 18);
+        await page.keyboard.press("Escape");
       }
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await page.waitForSelector(".flat");
-    await page.locator(".moreProjects").evaluate((button) => button.click());
+    assert.equal(await page.locator(".magic").count(), 0);
+    await page.locator(".book").first().click();
     const scenes = new Set();
     const play = page.locator(".playDemo");
     for (let i = 0; i < 18; i++) {
@@ -67,7 +116,8 @@ const { chromium } = require("playwright-core");
         await page.locator('.mini[data-step="' + step + '"]').waitFor();
       }
     }
-    require("node:assert/strict").equal(scenes.size, 18);
+    assert.equal(scenes.size, 18);
+    assert.deepEqual(errors, []);
     console.log("Gallery passed", scenes.size, "previews");
     console.log("fallback", await page.locator(".flat button").count());
   } finally {

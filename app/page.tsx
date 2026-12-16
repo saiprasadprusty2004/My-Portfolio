@@ -15,6 +15,8 @@ import {
 } from "react-icons/fi";
 import { SiLeetcode } from "react-icons/si";
 import { skills, notes, github, shortcuts } from "./data";
+import Atmosphere from "./Atmosphere";
+import { isTypingTarget } from "./input";
 import Rank from "./Rank";
 import Gallery from "./Gallery";
 const Board = dynamic(() => import("./Board"), { ssr: false });
@@ -75,23 +77,43 @@ function Stat({
   );
 }
 export default function Home() {
-  const [selected, pick] = useState(-1),
+  const [selected, setSelected] = useState(-1),
     [ready, setReady] = useState(false),
+    [reduce, setReduce] = useState(false),
     [graphics, enable] = useState<boolean | null>(null),
     [open, toggle] = useState(false),
     [role, rotate] = useState(0),
     [current, mark] = useState("Home");
-  const prefersReducedMotion = useReducedMotion(),
-    reduce = graphics !== null && prefersReducedMotion,
-    live = !!graphics && !reduce;
+  const live = !!graphics && !reduce;
+  const pick = useCallback((i: number) => {
+    setSelected(i);
+    window.dispatchEvent(new Event("skillpulse"));
+  }, []);
   const fallback = useCallback(() => enable(false), []);
   useEffect(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
-    queueMicrotask(() => enable(!!gl));
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(preference.matches);
+    queueMicrotask(() => {
+      sync();
+      enable(!!gl);
+    });
+    preference.addEventListener("change", sync);
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return () => preference.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") toggle(false);
-      if (e.ctrlKey || e.metaKey || e.altKey || scrollY > innerHeight * 2)
+      if (
+        live ||
+        e.repeat ||
+        isTypingTarget(e.target) ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        scrollY > innerHeight * 2
+      )
         return;
       const i = shortcuts.indexOf(e.key.toUpperCase());
       if (i >= 0) pick(i);
@@ -104,6 +126,11 @@ export default function Home() {
       const line = window.scrollY + window.innerHeight * 0.42;
       let index = starts.length - 1;
       while (index > 0 && starts[index] > line) index--;
+      if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 2
+      )
+        index = sections.length - 1;
       if (index !== active) {
         active = index;
         mark(sections[index].id);
@@ -120,7 +147,9 @@ export default function Home() {
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("keydown", key);
-    const timer = setInterval(() => rotate((x) => (x + 1) % 3), 3500);
+    const timer = reduce
+      ? undefined
+      : setInterval(() => rotate((x) => (x + 1) % 3), 3500);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
@@ -128,25 +157,21 @@ export default function Home() {
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("keydown", key);
     };
-  }, []);
+  }, [live, pick, reduce]);
   return (
     <>
-      {!ready && graphics !== false && !reduce && (
-        <div className="boot" role="status">
-          <b>SP.</b>
-          <span>Loading interactive portfolio</span>
-          <i />
-          <button onClick={() => enable(false)}>
-            Continue in lightweight mode
-          </button>
-        </div>
-      )}
+      <Atmosphere
+        live={live}
+        loading={graphics === null}
+        ready={ready}
+        onSkip={fallback}
+      />
       <header>
         <div className="wrap bar">
           <a href="#Home" className="brand" aria-label="Sai Prasad home">
             SP<span>.</span>
           </a>
-          <nav className={open ? "open" : ""}>
+          <nav aria-label="Main" id="site-nav" className={open ? "open" : ""}>
             {[
               "Home",
               "About",
@@ -159,9 +184,21 @@ export default function Home() {
               <a
                 key={t}
                 className={current === t ? "active" : ""}
+                aria-current={current === t ? "location" : undefined}
                 href={"#" + t}
                 onClick={() => toggle(false)}
               >
+                {current === t && (
+                  <motion.span
+                    className="navGlow"
+                    layoutId="navGlow"
+                    transition={
+                      reduce
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 380, damping: 34 }
+                    }
+                  />
+                )}
                 {t}
               </a>
             ))}
@@ -172,14 +209,16 @@ export default function Home() {
           <button
             className="menu"
             aria-label="Menu"
+            aria-controls="site-nav"
             aria-expanded={open}
             onClick={() => toggle(!open)}
           >
-            {open ? <FiX /> : <FiMenu />}
+            <FiMenu />
+            <FiX />
           </button>
         </div>
       </header>
-      <main>
+      <main onClick={() => toggle(false)}>
         <div className="sky">
           <div className="wrap journey">
             <div className="stage">
@@ -191,6 +230,7 @@ export default function Home() {
                   <div className="flat">
                     {skills.map((s, i) => (
                       <button
+                        aria-pressed={i === selected}
                         key={s}
                         aria-label={s}
                         onClick={() => pick(i)}
@@ -202,7 +242,7 @@ export default function Home() {
                   <span className="loading">Loading keyboard</span>
                 )}
               </div>
-              <div className="hint" aria-live="polite">
+              <div className="hint" key={selected} aria-live="polite">
                 {selected < 0 ? (
                   <>
                     <kbd>Q</kbd>
@@ -223,9 +263,12 @@ export default function Home() {
                   <b /> Open to opportunities
                 </div>
                 <h1>
-                  Sai Prasad
-                  <br />
-                  <em>Prusty.</em>
+                  <span>
+                    <span>Sai Prasad</span>
+                  </span>{" "}
+                  <span>
+                    <em>Prusty.</em>
+                  </span>
                 </h1>
                 <div className="role">
                   <span>&gt;_</span>{" "}
@@ -248,7 +291,22 @@ export default function Home() {
                   reliable distributed systems.
                 </p>
                 <div className="actions">
-                  <a className="primary" href="#Projects">
+                  <a
+                    className="primary"
+                    href="#Projects"
+                    onPointerMove={(e) => {
+                      if (reduce || e.pointerType !== "mouse") return;
+                      const el = e.currentTarget,
+                        box = el.getBoundingClientRect();
+                      el.style.translate = [
+                        (e.clientX - box.left - box.width / 2) * 0.095 + "px",
+                        (e.clientY - box.top - box.height / 2) * 0.18 + "px",
+                      ].join(" ");
+                    }}
+                    onPointerLeave={(e) =>
+                      (e.currentTarget.style.translate = "")
+                    }
+                  >
                     View projects <FiArrowDown />
                   </a>
                   <a className="outline" download href="/Sai-Prasad-Prusty.pdf">
@@ -324,7 +382,7 @@ export default function Home() {
           </section>
           <section id="Projects">
             <small>04 / Projects</small>
-            <h2>Selected work.</h2>
+            <h2>Project library.</h2>
             <Gallery live={live} reduce={!!reduce} />
           </section>
           <section id="Education">

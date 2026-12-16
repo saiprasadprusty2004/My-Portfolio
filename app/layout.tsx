@@ -1,6 +1,7 @@
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
+import "./interactions.css";
 export const metadata = {
   title: "Sai Prasad Prusty | Software Engineer",
   description:

@@ -1,0 +1,142 @@
+.demoPanel {
+  min-width: 0;
+}
+.demoPanel .visual .world {
+  inset: 14% 0 19%;
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+}
+.demoPanel .whiteboard .world {
+  touch-action: none;
+  cursor: crosshair;
+}
+.demoPanel[data-interactive="true"] .visual {
+  background:
+    radial-gradient(ellipse at 48% 71%, #37317177, transparent 62%),
+    linear-gradient(153deg, #171835, #101023 80%);
+}
+.demoPanel[data-interactive="true"] .visual:after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  width: 65%;
+  height: 12%;
+  bottom: 20%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #060525a3, transparent 67%);
+  z-index: 0;
+}
+.world,
+.demoPanel .sequence,
+.demoPanel .playDemo,
+.resultLine {
+  z-index: 1;
+}
+.demoPanel[data-interactive="true"] .playDemo {
+  right: 4%;
+  bottom: 4%;
+  min-width: 19%;
+  font-size: clamp(12px, 2.65cqw, 14px);
+  height: 11%;
+  min-height: 38px;
+}
+.demoPanel .resultLine {
+  position: absolute;
+  left: 5%;
+  bottom: 4%;
+  height: 11%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  max-width: 64%;
+  text-align: left;
+  color: #c6e8ff;
+  font-size: clamp(12px, 3.1cqw, 17px);
+  line-height: 1.28;
+  font-weight: 600;
+}
+.demoPanel .sequence button {
+  font-size: clamp(10px, 2.47cqw, 14px);
+  line-height: 1.18;
+}
+.demoControls {
+  padding: 16px 2px 0;
+}
+.demoControls p {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: 15px;
+  color: #e4e2fa;
+  line-height: 1.52;
+  margin: 0;
+}
+.demoControls p span {
+  color: #9cedff;
+}
+.variants {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 13px;
+}
+.variants button {
+  min-height: 44px;
+  flex: auto;
+  font-weight: 600;
+  line-height: 1.2;
+  font-size: 14px;
+  border-radius: 13px;
+  border: 1px solid #b8b9ff30;
+  background: #ada7ff09;
+  padding: 9px 13px;
+  color: #cccced;
+}
+.variants button:hover {
+  border-color: #9385ff;
+}
+.variants button[aria-pressed="true"] {
+  color: #f7f7ff;
+  border-color: #9b91ffb3;
+  background: linear-gradient(115deg, #7774ff47, #9a73fe25);
+  animation: confirm 0.4s ease-out;
+}
+.projectCopy .demoHelp {
+  font-size: 14px;
+  color: #b6b3d5;
+  margin: 18px 0 10px;
+}
+@media (max-width: 740px) {
+  .demoControls p {
+    font-size: 14px;
+  }
+  .variants {
+    gap: 6px;
+  }
+  .variants button {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+  .demoPanel .visual .world {
+    inset: 16% 0 22%;
+  }
+  .demoPanel .visual .sequence {
+    inset: 3% 3% auto;
+  }
+  .demoPanel[data-interactive="true"] .visual {
+    aspect-ratio: 1.18;
+  }
+  .demoPanel[data-interactive="true"] .playDemo {
+    min-width: 26%;
+    max-width: 31%;
+    padding: 6px;
+  }
+  .projectCopy .demoHelp {
+    display: none;
+  }
+}
+
+.search + .demoControls .variants button {
+  padding: 8px 4px;
+  min-width: 32px;
+}

@@ -158,7 +158,13 @@ function Board({
         }}
         onError={fail}
       />
-      {!ready && <span className="loading">Loading keyboard</span>}
+      {!ready && (
+        <div className="keyGhost" aria-label="Loading keyboard">
+          {skills.map((s) => (
+            <i key={s} />
+          ))}
+        </div>
+      )}
     </>
   );
 }
