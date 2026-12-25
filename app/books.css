@@ -41,13 +41,12 @@
   --ledge: 38px;
   --frame: 22px;
   --depth: 22px;
-  --sets: 4;
   --trim: calc(var(--frame) * -1);
   --grain: url("/shelf/walnut.webp");
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(var(--sets), 1.09fr 1fr 1.13fr 0.87fr 0.95fr);
+  grid-template-columns: repeat(4, 1.09fr 1fr 1.13fr 0.87fr 0.95fr) 1fr;
   grid-auto-rows: var(--row);
   align-items: end;
   row-gap: calc(var(--headroom) + var(--ledge));
@@ -66,7 +65,7 @@
   position: relative;
   display: block;
   width: 100%;
-  height: var(--height);
+  height: calc(var(--height) * var(--row));
   min-width: 0;
   overflow: visible;
   padding: 0;
@@ -109,7 +108,7 @@
 .binding {
   transform-style: preserve-3d;
 }
-/* Resting touch books expose only their spines. Avoid compositing forty
+/* Resting touch books expose only their spines. Avoid compositing the
    edge-on faces while scrolling. Keyboard focus still unfolds the cover. */
 @media (hover: none) {
   .library .book:not([data-moving]) {
@@ -293,10 +292,18 @@
 }
 @media (max-width: 1100px) {
   .library {
-    --sets: 2;
+    --columns: 11;
+    display: flex;
+    flex-wrap: wrap;
     --row: 300px;
     --frame: 18px;
     --headroom: 52px;
+  }
+  /* Each shelf fills the case independently, including the shorter row.
+     Reserve the missing height above each spine to line up the ledges. */
+  .library .book {
+    flex: 1 0 calc(100% / var(--columns) - 2px);
+    margin-top: calc((1 - var(--height)) * var(--row));
   }
 }
 @media (max-width: 740px), (hover: none) {
@@ -309,13 +316,16 @@
 }
 @media (max-width: 740px) {
   .library {
-    --sets: 1;
+    --columns: 5;
     --row: 253px;
     --ledge: 31px;
     --headroom: 40px;
     --frame: 13px;
     --depth: 12px;
     margin-top: 16px;
+  }
+  .library .book:nth-last-of-type(-n + 6) {
+    --columns: 6;
   }
   .bookIndex {
     font-size: 12px;

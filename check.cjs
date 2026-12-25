@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
+const projectCount = 21;
 (async () => {
   require("fs").mkdirSync("test-results", { recursive: true });
   const browser = await chromium.launch({
@@ -120,7 +121,9 @@ const { chromium } = require("playwright-core");
         });
         const cdp = await page.context().newCDPSession(page);
         await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-        await page.locator(".book").nth(9).click();
+        await page
+          .getByRole("button", { name: /Open Rubik.*Cube solver/ })
+          .click();
         const canvas = page.locator('.visual.cube[data-ready="true"] canvas');
         await canvas.waitFor();
         const box = await canvas.boundingBox();
@@ -156,7 +159,7 @@ const { chromium } = require("playwright-core");
         await page.waitForTimeout(2000);
 
         const books = page.locator(".book");
-        assert.equal(await books.count(), 20);
+        assert.equal(await books.count(), projectCount);
         await page.screenshot({ path: "test-results/projects.png" });
         await page
           .getByRole("button", { name: "Switch to light mode" })
@@ -236,7 +239,7 @@ const { chromium } = require("playwright-core");
         await books.first().focus();
         await page.keyboard.press("Enter");
         const demos = new Set();
-        for (let j = 0; j < 20; j++) {
+        for (let j = 0; j < projectCount; j++) {
           if (j) await page.keyboard.press("ArrowRight");
           await page
             .locator('.reader .visual[data-ready="true"] canvas')
@@ -254,10 +257,13 @@ const { chromium } = require("playwright-core");
             (await page.locator("#instructions").innerText()).length > 15,
           );
           await page.locator(".sequence button").last().click();
-          if (j < 3) {
-            const repo = ["Rivet", "PracticeLoop", "LLVM-Compiler-Optimizer"][
-              j
-            ];
+          if (j < 4) {
+            const repo = [
+              "Rivet",
+              "PracticeLoop",
+              "LLVM-Compiler-Optimizer",
+              "keydock",
+            ][j];
             assert.equal(
               await page.getByText("View on GitHub").getAttribute("href"),
               "https://github.com/saiprasadprusty2004/" + repo,
@@ -268,7 +274,9 @@ const { chromium } = require("playwright-core");
           if (process.env.CAPTURE_SCENES) {
             await page
               .locator(".sequence button")
-              .nth(j === 2 || j === 1 || j === 11 || j === 13 ? 2 : 1)
+              .nth(
+                j === 2 || j === 1 || j === 3 || j === 12 || j === 14 ? 2 : 1,
+              )
               .click();
             await page.waitForTimeout(j === 0 ? 1460 : 820);
             await page.mouse.move(2, 25);
@@ -279,7 +287,8 @@ const { chromium } = require("playwright-core");
           }
           demos.add(await page.locator("#bookTitle").innerText());
         }
-        assert.equal(demos.size, 20);
+        assert.equal(demos.size, projectCount);
+        assert(demos.has("KeyDock"));
         assert(demos.has("HowerFlow"));
         assert(![...demos].some((name) => name.includes("Spring")));
         await page.keyboard.press("Escape");
@@ -301,7 +310,7 @@ const { chromium } = require("playwright-core");
     assert.equal(await page.locator(".turnLeaf").count(), 0);
     const scenes = new Set();
     const play = page.locator(".playDemo");
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < projectCount; i++) {
       if (i) await page.getByRole("button", { name: "Next project" }).click();
       scenes.add(await page.locator(".visual").getAttribute("class"));
       for (let step = 0; step < 4; step++) {
@@ -309,7 +318,7 @@ const { chromium } = require("playwright-core");
         await page.locator('.mini[data-step="' + step + '"]').waitFor();
       }
     }
-    assert.equal(scenes.size, 20);
+    assert.equal(scenes.size, projectCount);
     await page.locator(".backShelf").click();
     await page.locator(".reader[open]").waitFor({ state: "detached" });
     assert.equal(await page.locator(".turnLeaf").count(), 0);

@@ -46,6 +46,16 @@ export const guides: Record<Scene, Guide> = {
       i ? "Check · x = 9 gives 9" : "Check · both return 42",
     ],
   },
+  keydock: {
+    instruction: "Choose how to restore laptop input.",
+    options: ["Unplug", "Ctrl + Alt + K"],
+    messages: (i) => [
+      "Laptop keys active",
+      "Saved keyboard found",
+      "Laptop keys paused",
+      i ? "Both keyboards active" : "Laptop keys restored",
+    ],
+  },
   energy: {
     instruction: "Tap a building to compare power use with occupancy.",
     options: ["Lab A", "Library B"],

@@ -1,13 +1,6 @@
 "use client";
-import {
-  Component,
-  memo,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { framePressure, modestDevice } from "./quality";
+import { Component, memo, useEffect, useRef, type ReactNode } from "react";
+import { smoothEdges } from "./quality";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Group, MathUtils } from "three";
 import type { Scene } from "./projects";
@@ -32,6 +25,7 @@ import {
 import { useLightTheme } from "./ThemeToggle";
 import SpellLight from "./SpellLight";
 import { Rivet, Practice, Compiler } from "./DeveloperScenes";
+import KeyDock from "./KeyDock";
 import { Cube, Comic, Flashcards, Whiteboard } from "./PlayScenes";
 
 type Props = Demo & {
@@ -60,16 +54,8 @@ const worlds = {
   chat: Chat,
   search: Search,
   portfolio: Portfolio,
+  keydock: KeyDock,
 } satisfies Record<Scene, React.ComponentType<Demo>>;
-
-function RenderBudget() {
-  const [overloaded] = useState(framePressure);
-  useFrame(({ viewport, setDpr }, delta) => {
-    if (viewport.dpr > 0.85 && overloaded(delta))
-      setDpr(Math.max(0.85, viewport.dpr * 0.82));
-  });
-  return null;
-}
 
 // Visibility belongs to the frame loop. Pausing or closing the reader
 // should leave the model's geometry, lettering and materials untouched.
@@ -154,15 +140,14 @@ export default memo(function Flow({
   visible,
   ...props
 }: Props & { fail: () => void; active: boolean; visible: boolean }) {
-  const modest = modestDevice();
   return (
     <div className="world" aria-hidden="true">
       <Boundary fail={fail}>
         <Canvas
           orthographic
           camera={{ position: [0, 0, 10], zoom: 70, near: 0.1, far: 40 }}
-          dpr={Math.min(devicePixelRatio, modest ? 1 : 1.5)}
-          gl={{ antialias: !modest, alpha: true }}
+          dpr={[1.5, 4]}
+          gl={{ antialias: smoothEdges(), alpha: true }}
           frameloop={visible ? "always" : active ? "demand" : "never"}
           onCreated={({ gl }) =>
             gl.domElement.addEventListener("webglcontextlost", fail, {
@@ -170,7 +155,6 @@ export default memo(function Flow({
             })
           }
         >
-          <RenderBudget />
           <hemisphereLight args={["#fff1df", "#b496a7", 1.45]} />
           <directionalLight
             position={[-3, 5, 6]}

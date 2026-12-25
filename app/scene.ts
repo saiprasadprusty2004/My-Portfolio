@@ -6,7 +6,7 @@ import { skills, shortcuts, keyOrder, keyRows, columns } from "./data";
 import keyprints from "./keyprints.json";
 import { createKeyInput, inKeyboardArea, isTypingTarget } from "./input";
 import { onFrame } from "./timeline";
-import { modestDevice, framePressure } from "./quality";
+import { modestDevice, smoothEdges } from "./quality";
 
 function surface({ positions, faces }: ReturnType<typeof caseTrim>) {
   const indices: number[] = [];
@@ -58,12 +58,10 @@ export async function keyboard(
   );
   cap.setIndex(keycap.indices);
   const modest = modestDevice();
-  const overloaded = framePressure();
-  let quality = 1;
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
-    antialias: !modest,
+    antialias: smoothEdges(),
   });
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 50);
@@ -211,10 +209,6 @@ export async function keyboard(
       k.mesh.position.y = 1.21117 - 0.43 * k.depth;
       k.mesh.material.uniforms.press.value = k.depth;
     }
-    if (moving && quality > 0.7 && overloaded(dt)) {
-      quality = Math.max(0.7, quality * 0.84);
-      renderer.setPixelRatio(density(canvas.clientWidth, canvas.clientHeight));
-    }
     renderer.render(scene, camera);
     painted = true;
     if (!moving) {
@@ -225,20 +219,19 @@ export async function keyboard(
   function wake() {
     if (visible && !stop) stop = onFrame(draw);
   }
-  function density(w: number, h: number) {
-    const native = Math.min(modest ? 2 : 3, Math.max(1.25, devicePixelRatio));
-    const maxPixels = modest ? 490000 : 1350000;
-    return Math.max(
-      1,
-      Math.min(native, Math.sqrt(maxPixels / (w * h))) * quality,
-    );
-  }
   let width = 0,
     height = 0;
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    if (!w || !h || (width === w && height === h)) return;
+    if (!w || !h) return;
+    const density = Math.min(
+      4,
+      Math.max(1.5, devicePixelRatio),
+      Math.sqrt((modest ? 2600000 : 4800000) / (w * h)),
+    );
+    if (width === w && height === h && renderer.getPixelRatio() === density)
+      return;
     width = w;
     height = h;
     const span = Math.max(10.1, (7.88 * w) / h);
@@ -247,7 +240,7 @@ export async function keyboard(
     camera.top = (span * h) / w / 2;
     camera.bottom = -camera.top;
     camera.updateProjectionMatrix();
-    renderer.setDrawingBufferSize(w, h, density(w, h));
+    renderer.setDrawingBufferSize(w, h, density);
     painted = false;
     wake();
   }
@@ -318,6 +311,7 @@ export async function keyboard(
   window.addEventListener("keydown", keydown, options);
   window.addEventListener("blur", input.releaseAll, options);
   window.addEventListener("scroll", wake, options);
+  window.addEventListener("resize", resize, options);
   resize();
   draw(0);
   return () => {

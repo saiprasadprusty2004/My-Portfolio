@@ -16,6 +16,7 @@ export type Scene =
   | "rivet"
   | "practice"
   | "llvm"
+  | "keydock"
   | "chat"
   | "search"
   | "portfolio";
@@ -62,6 +63,16 @@ export const projects: Project[] = [
     scene: "llvm",
     action: "Inspect a pass",
     stages: ["Input", "IR", "Optimize", "Check"],
+  },
+  {
+    title: "KeyDock",
+    repo: "keydock",
+    summary:
+      "KeyDock turns off a Windows laptop’s built-in keyboard when a saved external keyboard connects. Unplug the last saved keyboard to restore input, or switch manually with Ctrl + Alt + K.",
+    tags: ["C#", ".NET Framework", "C", "Windows Raw Input"],
+    scene: "keydock",
+    action: "Switch keyboards",
+    stages: ["Laptop", "Connect", "Switch", "Restore"],
   },
   {
     title: "Campus energy analysis",

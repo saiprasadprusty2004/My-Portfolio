@@ -1,12 +1,22 @@
+function memoryGB() {
+  const device = navigator as Navigator & { deviceMemory?: number };
+  return device.deviceMemory ?? 8;
+}
+
+// Multisampling needs extra colour and depth buffers. Keep native pixel
+// density even on phones with too little memory for those extra samples.
+export function smoothEdges() {
+  return memoryGB() > 2;
+}
+
 // Start conservatively on small devices, then use actual frame times to
 // catch slow GPUs on machines with more cores. Never assume a 60 Hz display.
 export function modestDevice() {
-  const device = navigator as Navigator & { deviceMemory?: number };
   return (
-    (device.hardwareConcurrency || 8) <= 4 ||
-    (device.deviceMemory ?? 8) <= 4 ||
+    (navigator.hardwareConcurrency || 8) <= 4 ||
+    memoryGB() <= 4 ||
     // A phone can report eight logical cores while driving a 3x screen.
-    (device.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches)
+    (navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches)
   );
 }
 

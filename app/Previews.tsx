@@ -15,6 +15,8 @@ import {
   FiShoppingBag,
   FiUser,
   FiZap,
+  FiKey,
+  FiMonitor,
 } from "react-icons/fi";
 import type { Scene } from "./projects";
 import "./previews.css";
@@ -535,6 +537,34 @@ function Portfolio({ step }: Frame) {
   );
 }
 
+function KeyDock({ step }: Frame) {
+  return (
+    <div className="flatDock">
+      <div data-on={step !== 2}>
+        {step === 2 ? <FiLock /> : <FiMonitor />}
+        Laptop
+      </div>
+      <FiArrowRight
+        style={{ transform: step === 3 ? "rotate(180deg)" : undefined }}
+      />
+      <div data-on={step === 1 || step === 2}>
+        <FiKey />
+        External
+      </div>
+      <strong>
+        {
+          [
+            "Laptop keys active",
+            "Saved keyboard connected",
+            "Laptop keys paused",
+            "Unplugged · laptop keys restored",
+          ][step]
+        }
+      </strong>
+    </div>
+  );
+}
+
 function FlatCube({ step }: Frame) {
   return (
     <div className="flatCube">
@@ -578,6 +608,7 @@ const previews = {
   rivet: Rivet,
   practice: Practice,
   llvm: Compiler,
+  keydock: KeyDock,
   chat: Chat,
   search: Search,
   portfolio: Portfolio,

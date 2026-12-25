@@ -41,7 +41,7 @@ export function startMagic(
   const slot = document.getElementById("valorant")!;
   let badge: ReturnType<typeof rankPortal> | undefined;
   const overloaded = framePressure();
-  let quality = modest ? 0.7 : 1,
+  let particleBudget = modest ? 0.7 : 1,
     w = 0,
     h = 0,
     ratio = 1,
@@ -81,25 +81,19 @@ export function startMagic(
     const end = contact.getBoundingClientRect();
     const gem = slot.getBoundingClientRect();
     atEnd = end.top < h + 80;
-    // Keep the slow, fine contact particles at display density even when
-    // the intro has reduced the resolution of its full-screen effects.
-    resolution(
-      atEnd
-        ? Math.max(
-            1,
-            Math.min(
-              devicePixelRatio,
-              3,
-              Math.sqrt((modest ? 3000000 : 3650000) / (w * h)),
-            ),
-          )
-        : Math.min(
-            devicePixelRatio,
-            1.3 * quality,
-            Math.sqrt(1050000 / (w * h)) * quality,
-          ),
-    );
+    const copyEdge =
+      w <= 740 || atEnd ? 0 : skills.getBoundingClientRect().right;
     const showRank = gem.bottom > -48 && gem.top < h + 48;
+    active = (rect.bottom > -100 && rect.top < h + 100) || atEnd;
+    if (glass || atEnd || showRank) resolution(h, 0);
+    else if (active) {
+      // The keyboard dust fades to zero at the board's vertical edges.
+      // Move a fixed-height strip with the board, leaving room for the
+      // outermost grains. Scrolling never reallocates the strip.
+      const height = Math.min(h, Math.ceil(rect.height) + 12);
+      const top = Math.round(rect.top + (rect.height - height) / 2);
+      resolution(height, T.MathUtils.clamp(top, 0, h - height));
+    }
     if (showRank && !badge) {
       badge = rankPortal(slot);
       scene.add(badge.group);
@@ -113,7 +107,6 @@ export function startMagic(
       );
       badge.measure(gem, h, ratio);
     }
-    active = (rect.bottom > -100 && rect.top < h + 100) || atEnd;
     const box = atEnd ? end : rect;
     anchorX = ((box.x + box.width * 0.5 - w * 0.5) * 2) / h;
     anchorY =
@@ -124,8 +117,6 @@ export function startMagic(
     scale = atEnd ? (box.height * 0.82) / (radius * h) : w <= 740 ? 0.83 : 0.92;
     // The keyboard's canvas overhangs its grid column. Fade the dust at
     // the text edge instead, especially when the Skills buttons wrap.
-    const copyEdge =
-      w <= 740 || atEnd ? 0 : skills.getBoundingClientRect().right;
     const gutter = T.MathUtils.smoothstep(scroll, 0, h * 0.7);
     uniforms.clearZone.value.set(
       w <= 740 || atEnd
@@ -148,7 +139,7 @@ export function startMagic(
       Math.min(
         field.dust.attributes.position.count,
         Math.round(
-          (atEnd ? Math.max(0.78, quality) : quality) *
+          (atEnd ? Math.max(0.78, particleBudget) : particleBudget) *
             (atEnd
               ? radius * h * 22
               : T.MathUtils.clamp(radius * h * 58, 11000, 36000)),
@@ -157,19 +148,35 @@ export function startMagic(
     );
     dirty = false;
   }
-  function resolution(next: number) {
-    ratio = next;
-
+  function resolution(cssHeight: number, top: number) {
+    // Keep sharp edges even under load. Use a small amount of supersampling
+    // for fine strands on 1x monitors and native pixels on high-DPI phones.
+    const density = Math.max(cssHeight < h ? 1.5 : 1, devicePixelRatio);
+    ratio = Math.max(
+      1,
+      Math.min(
+        density,
+        4,
+        Math.sqrt((modest ? 4500000 : 8500000) / (w * cssHeight)),
+      ),
+    );
     const width = Math.round(w * ratio),
-      height = Math.round(h * ratio);
+      height = Math.round(cssHeight * ratio),
+      screenHeight = Math.round(h * ratio);
+    canvas.style.height = cssHeight === h ? "" : cssHeight + "px";
+    canvas.style.transform = top ? "translateY(" + top + "px)" : "";
     if (canvas.width !== width || canvas.height !== height)
       renderer.setSize(width, height, false);
-    uniforms.bufferSize.value.set(width, height);
+    // Retain the full camera projection and the text mask. WebGL measures
+    // the viewport from the bottom of the cropped drawing buffer.
+    const y = height + Math.round(top * ratio) - screenHeight;
+    renderer.setViewport(0, y, width, screenHeight);
+    uniforms.viewport.value.set(0, y, width, screenHeight);
   }
   let resizeTimer = 0;
   function resize() {
     w = canvas.clientWidth || innerWidth;
-    h = canvas.clientHeight || innerHeight;
+    h = document.documentElement.clientHeight || innerHeight;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     dirty = true;
@@ -190,6 +197,7 @@ export function startMagic(
     glass.geometry.dispose();
     glass.material.dispose();
     glass = null;
+    dirty = true;
   }
   function tick(dt: number) {
     const changed = dirty;
@@ -204,13 +212,13 @@ export function startMagic(
     cleared = false;
     // Preserve every input, scroll, fracture and portal frame. Only the very
     // slow unattended dust needs a lower cadence on touch and small GPUs.
-    if (!glass && quality > 0.58 && overloaded(dt)) {
-      quality = Math.max(0.58, quality * 0.82);
+    if (!glass && particleBudget > 0.58 && overloaded(dt)) {
+      particleBudget = Math.max(0.58, particleBudget * 0.82);
       dirty = true;
     }
     pending += dt;
     const idle =
-      (modest || quality < 0.7) &&
+      (modest || particleBudget < 0.7) &&
       !glass &&
       !changed &&
       !badge?.moving &&
@@ -366,6 +374,7 @@ export function startMagic(
       window.removeEventListener("skillpulse", pulse);
       window.removeEventListener("themechange", refresh);
       clearGlass();
+      canvas.style.height = canvas.style.transform = "";
       field.dispose();
       badge?.dispose();
       renderer.dispose();

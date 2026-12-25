@@ -24,6 +24,7 @@ import {
   FiCode,
   FiCommand,
   FiHeart,
+  FiKey,
 } from "react-icons/fi";
 import { projects, type Scene } from "./projects";
 import ShelfSky from "./ShelfSky";
@@ -34,6 +35,7 @@ const bindings: Record<Scene, [string, IconType, string, number]> = {
   rivet: ["Rivet", FiTerminal, "#863f33", 99],
   practice: ["PracticeLoop", FiRepeat, "#366359", 92],
   llvm: ["LLVM Optimizer", FiGitBranch, "#324e75", 100],
+  keydock: ["KeyDock", FiKey, "#652f50", 95],
   energy: ["Campus Energy", FiZap, "#935324", 97],
   loan: ["BorrowBuddy", FiBookOpen, "#6d4156", 91],
   support: ["SupportPilot AI", FiCpu, "#526038", 100],
@@ -219,7 +221,7 @@ export const Books = memo(function Books({
   );
 });
 
-// Scrolling into range and pausing the sky do not change the twenty books.
+// Scrolling into range and pausing the sky do not change the books.
 const Volumes = memo(function Volumes({
   open,
   saved,
@@ -241,7 +243,7 @@ const Volumes = memo(function Volumes({
             style={
               {
                 "--binding": color,
-                "--height": height + "%",
+                "--height": height / 100,
                 "--offset": `${(i * 61) % 204}px ${(i * 59) % 343}px`,
               } as CSSProperties
             }

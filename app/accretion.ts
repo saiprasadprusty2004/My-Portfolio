@@ -54,7 +54,7 @@ export function accretion(modest: boolean) {
     day: { value: 0 },
     footer: { value: 0 },
     pixel: { value: 1 },
-    bufferSize: { value: new T.Vector2() },
+    viewport: { value: new T.Vector4() },
     clearZone: { value: new T.Vector3() },
   };
   const group = new T.Group();
@@ -62,7 +62,7 @@ export function accretion(modest: boolean) {
   const bands = new T.BufferGeometry();
   const vertices: number[] = [],
     indices: number[] = [];
-  const segments = modest ? 96 : 192;
+  const segments = 192;
   for (const side of [-1, 1]) {
     for (let lane = 0; lane < 9; lane++) {
       for (let i = 0; i <= segments; i++) {
@@ -125,9 +125,16 @@ export function accretion(modest: boolean) {
       `
       varying float fleck;
       varying vec3 grain;
-      uniform vec2 bufferSize;
+      uniform vec4 viewport;
+      // Keep the exact projected centre. Rasterizing tiny points solely
+      // with gl_PointCoord snaps them to different pixels as they move.
+      void placeGrain(vec4 clip, float radius){
+        gl_Position=clip;
+        grain.xy=viewport.xy+(.5*clip.xy/clip.w+.5)*viewport.zw;
+        grain.z=pixel*radius;
+        gl_PointSize=ceil(2.*grain.z)+2.;
+      }
       void main(){
-        grain=vec3(0.);
         float seed=position.x, stream=position.y, h=position.z;
         fleck=fract(seed*735.3);
         if(footer>.5){
@@ -154,12 +161,7 @@ export function accretion(modest: boolean) {
           float glint=.5+.5*cos(time*(.94+fleck)+seed*223.);
           heat=.54+.32*cos(a*3.+time*.235)+.14*glint;
           energy=density*(.68+.48*glint)*(.88+.24*heat);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,0.,1.);
-          // Retain fractional pixel positions along the orbit. The larger
-          // point only supplies enough raster area for a crisp, round grain.
-          grain.xy = (.5 * gl_Position.xy / gl_Position.w + .5) * bufferSize;
-          grain.z = pixel * (.36 + .46 * fleck + .08 * glint);
-          gl_PointSize = ceil(grain.z * 2.) + 2.;
+          placeGrain(projectionMatrix*modelViewMatrix*vec4(p,0.,1.),.36+.46*fleck+.08*glint);
           energy*=1.-smoothstep(.96,1.,abs(gl_Position.x/gl_Position.w));
           return;
         }
@@ -175,27 +177,20 @@ export function accretion(modest: boolean) {
         p.x+=cos(spin)*.19*spray;
         float gleam=.5+.5*sin(144.*stream+time*(1.3+fleck*2.));
         energy*=(.38+gleam*.74+.17*fleck)*(1.-.44*spray);
-        gl_PointSize=max(1.1,pixel*(1.32+1.87*fleck+.52*gleam));
-        gl_Position=project(p);
+        placeGrain(project(p),.36+.51*fleck+.14*gleam);
       }`,
     fragmentShader:
       palette +
       `
       varying float fleck;
       varying vec3 grain;
+      uniform float footer;
       void main(){
-        if(grain.z > 0.){
-          float d = length(gl_FragCoord.xy - grain.xy);
-          float coverage = 1. - smoothstep(grain.z - .55, grain.z + .55, d);
-          vec3 gold = foil(clamp(.38*heat+.62*fleck+.1,0.,1.));
-          gl_FragColor = vec4(gold, coverage * min(1.,energy*1.16));
-          return;
-        }
-        vec2 d=gl_PointCoord*2.-1.;
-        float r2=dot(d,d);
-        float core=1.-smoothstep(.0,.46,r2);
-        vec3 hue=foil(clamp(.28*heat+.72*fleck+.16*core,0.,1.));
-        gl_FragColor=vec4(hue,energy*(core+.16*(1.-smoothstep(.0,1.,r2))));
+        float d=length(gl_FragCoord.xy-grain.xy);
+        float coverage=1.-smoothstep(grain.z-.55,grain.z+.55,d);
+        float tone=footer>.5 ? .38*heat+.62*fleck+.1 : .28*heat+.72*fleck+.16*coverage;
+        float alpha=coverage*min(1.,energy*(1.+.16*footer));
+        gl_FragColor=vec4(foil(clamp(tone,0.,1.)),alpha);
       }`,
   });
   const swarm = new T.Points(dust, particles);

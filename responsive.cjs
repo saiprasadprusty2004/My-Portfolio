@@ -69,6 +69,19 @@ async function run(browser, width, height, dpr, phone, theme) {
     if (r.status() >= 400) errors.push([id, r.status(), r.url()]);
   });
   const find = (s) => page.locator(s);
+  async function checkResolution(selector) {
+    const [pixelsX, pixelsY, cssX, cssY] = await find(selector).evaluate(
+      (c) => [c.width, c.height, c.clientWidth, c.clientHeight],
+    );
+    const scale = Math.max(1.5, dpr);
+    assert(
+      cssX > 0 &&
+        cssY > 0 &&
+        pixelsX >= Math.floor(cssX * scale) - 1 &&
+        pixelsY >= Math.floor(cssY * scale) - 1,
+      `${id} ${selector} has ${pixelsX}×${pixelsY} for ${cssX}×${cssY} at ${scale}x`,
+    );
+  }
   const hit = async (l) => {
     const el = typeof l === "string" ? find(l) : l;
     return phone ? el.tap() : el.click();
@@ -115,6 +128,8 @@ async function run(browser, width, height, dpr, phone, theme) {
       (await find("html").getAttribute("data-theme")) || "dark";
     assert.equal(await themeOf(), theme);
     await shot("home");
+    await checkResolution(".magic");
+    await checkResolution(".board canvas");
     assert.equal(await find("#Skills .tags button").count(), 28);
     // Capture every logo before key presses change their height or lighting.
     const frame = await sharp(await page.screenshot())
@@ -218,7 +233,7 @@ async function run(browser, width, height, dpr, phone, theme) {
     await nav("Projects");
     await page.waitForTimeout(730);
     await shot("projects");
-    assert.equal(await find(".book").count(), 20);
+    assert.equal(await find(".book").count(), 21);
     await hit(".book:first-of-type");
     await find('.reader[open] .visual[data-ready="true"] canvas').waitFor({
       state: "attached",
@@ -227,6 +242,7 @@ async function run(browser, width, height, dpr, phone, theme) {
     await hit(".saveProject");
     await page.waitForTimeout(520);
     await shot("rivet");
+    await checkResolution(".visual.rivet canvas");
     await hit(".reader .themeToggle");
     assert.notEqual(await themeOf(), theme);
     await hit(".reader .themeToggle");
@@ -300,7 +316,25 @@ async function run(browser, width, height, dpr, phone, theme) {
         !info.href?.startsWith("https://github.com/saiprasadprusty2004/")
       )
         errors.push([id, i, info]);
-      if (i < 3) {
+      if (names[i] === "KeyDock") {
+        assert.equal(
+          info.href,
+          "https://github.com/saiprasadprusty2004/keydock",
+        );
+        await checkResolution(".visual.keydock canvas");
+        await hit(find(".sequence button").last());
+        assert.match(
+          await find(".resultLine").innerText(),
+          /Laptop keys restored/,
+        );
+        await hit(find(".variants button").last());
+        await hit(find(".sequence button").last());
+        assert.match(
+          await find(".resultLine").innerText(),
+          /Both keyboards active/,
+        );
+      }
+      if (i < 4) {
         await hit(find(".sequence button").nth(2));
         assert.equal(
           await find(".sequence button").nth(2).getAttribute("aria-pressed"),
