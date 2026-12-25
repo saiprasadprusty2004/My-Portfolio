@@ -60,6 +60,7 @@ export function rankPortal(slot: HTMLElement) {
   function sparks(count: number, streaks: boolean) {
     const geometry = new T.BufferGeometry();
     const data: number[] = [];
+    const wake: number[] = [];
     let seed = 73;
     const random = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -67,10 +68,14 @@ export function rankPortal(slot: HTMLElement) {
       const a = random(),
         age = random(),
         speed = random();
-      data.push(a, age, speed);
+      if (!streaks && a < 0.23) wake.push(a, age, speed);
+      else data.push(a, age, speed);
       if (streaks) data.push(a, age, speed + 1);
     }
-    geometry.setAttribute("position", new T.Float32BufferAttribute(data, 3));
+    geometry.setAttribute(
+      "position",
+      new T.Float32BufferAttribute(wake.concat(data), 3),
+    );
     const mat = new T.ShaderMaterial({
       uniforms,
       transparent: true,
@@ -123,13 +128,20 @@ export function rankPortal(slot: HTMLElement) {
       : new T.Points(geometry, mat);
     cloud.frustumCulled = false;
     group.add(cloud);
-    return () => {
-      geometry.dispose();
-      mat.dispose();
+    return {
+      show(phase: number) {
+        // After arrival only the small wake is visible. Skip all other sparks.
+        cloud.visible = phase > 0 && (!streaks || phase < 1);
+        geometry.setDrawRange(0, phase === 1 ? wake.length / 3 : Infinity);
+      },
+      dispose() {
+        geometry.dispose();
+        mat.dispose();
+      },
     };
   }
-  const clearDust = sparks(5700, false);
-  const clearRays = sparks(410, true);
+  const dust = sparks(5700, false);
+  const rays = sparks(410, true);
   const rank = slot.querySelector<HTMLElement>(".rank")!;
   const gem = slot.querySelector<HTMLElement>(".gem")!;
   const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -146,6 +158,8 @@ export function rankPortal(slot: HTMLElement) {
     uniforms.aperture.value = size;
     rim.scale.setScalar(size);
     rim.visible = phase > 0 && phase < 1;
+    dust.show(phase);
+    rays.show(phase);
     group.scale.setScalar(scale);
     uniforms.phase.value = phase;
     slot.style.setProperty("--arrival", String(smoothstep(phase, 0.215, 0.47)));
@@ -158,16 +172,24 @@ export function rankPortal(slot: HTMLElement) {
   }
   return {
     group,
+    get moving() {
+      return phase !== target;
+    },
+    get visible() {
+      return group.visible && (phase > 0 || target > 0);
+    },
     measure(rect: DOMRect, height: number, pixel: number) {
       const center = rect.top + rect.height / 2;
       // Hysteresis lets the whole passage finish if scrolling stops at the edge.
       if (center < height * 0.745) target = 1;
       if (center > height * 0.815) target = 0;
+      const previous = phase;
       if (!group.visible) phase = target;
+      const oldScale = scale;
       radius = Math.min(rect.height * 0.386, rect.width * 0.29);
       scale = (2 * radius) / height;
       uniforms.pixel.value = pixel;
-      present();
+      if (oldScale !== scale || phase !== previous) present();
     },
     update(dt: number, day: number) {
       time += dt;
@@ -190,8 +212,8 @@ export function rankPortal(slot: HTMLElement) {
     dispose() {
       hoop.dispose();
       flame.dispose();
-      clearDust();
-      clearRays();
+      dust.dispose();
+      rays.dispose();
       slot.style.removeProperty("--arrival");
       rank.style.transform = rank.style.clipPath = "";
       gem.style.removeProperty("--glint");

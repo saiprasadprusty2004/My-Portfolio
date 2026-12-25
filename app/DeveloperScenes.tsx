@@ -33,7 +33,7 @@ function Etching({
 }
 
 // Position the texture's nib, rather than the centre of the plume, on the ink.
-function Quill({ step }: { step: number }) {
+function Quill({ step, choice }: { step: number; choice: number }) {
   const plume = useLoader(T.TextureLoader, "/shelf/quill.webp");
   const art = useMemo(() => {
     const t = plume.clone();
@@ -45,7 +45,12 @@ function Quill({ step }: { step: number }) {
   const feather = useRef<T.Group>(null);
   const shaft = useRef<T.Group>(null);
   const clock = useRef(0);
+  const last = useRef({ step, choice });
   useFrame((_, dt) => {
+    if (last.current.step !== step || last.current.choice !== choice) {
+      clock.current = 0;
+      last.current = { step, choice };
+    }
     const t = (clock.current += Math.min(dt, 0.05));
     const p = T.MathUtils.smoothstep(t, 0.28, 1.15);
     const writing = step === 1;
@@ -62,7 +67,7 @@ function Quill({ step }: { step: number }) {
   });
   return (
     <group ref={feather}>
-      <GoldDust nib />
+      <GoldDust nib step={step} take={choice} />
       <group ref={shaft}>
         <Etching texture={art} w={1.63} h={3.28} at={[0.214, 1.62, 0]} />
       </group>
@@ -213,7 +218,7 @@ export function Rivet({ step, choice, choose }: Demo) {
           />
         )}
       </Pose>
-      <Quill key={step + "-" + choice} step={step} />
+      <Quill step={step} choice={choice} />
 
       <Pose
         at={[applied ? 1.55 : 2.39, -0.99, 0.38]}

@@ -3,7 +3,10 @@
 export function modestDevice() {
   const device = navigator as Navigator & { deviceMemory?: number };
   return (
-    (device.hardwareConcurrency || 8) <= 4 || (device.deviceMemory ?? 8) <= 4
+    (device.hardwareConcurrency || 8) <= 4 ||
+    (device.deviceMemory ?? 8) <= 4 ||
+    // A phone can report eight logical cores while driving a 3x screen.
+    (device.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches)
   );
 }
 
@@ -21,4 +24,32 @@ export function framePressure() {
     fast = 0;
     return true;
   };
+}
+
+// Avoid decoding artwork or compiling a scene in the middle of a fling.
+// On browsers without idle callbacks, wait for the same quiet interval.
+export function afterScrolling(work: () => void) {
+  let timer = 0,
+    idle = 0;
+  function cancel() {
+    window.clearTimeout(timer);
+    if (idle) window.cancelIdleCallback(idle);
+    window.removeEventListener("scroll", postpone);
+  }
+  function run() {
+    cancel();
+    work();
+  }
+  function postpone() {
+    window.clearTimeout(timer);
+    if (idle) window.cancelIdleCallback(idle);
+    timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback === "function")
+        idle = window.requestIdleCallback(run, { timeout: 600 });
+      else run();
+    }, 180);
+  }
+  window.addEventListener("scroll", postpone, { passive: true });
+  postpone();
+  return cancel;
 }

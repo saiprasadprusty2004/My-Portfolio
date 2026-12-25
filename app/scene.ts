@@ -1,6 +1,6 @@
 import { woodVertex, woodFragment } from "./maple";
 import * as T from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import keycap from "./keycap.json";
 import { createKeyWell, caseTrim } from "./key-well";
 import { skills, shortcuts, keyOrder, keyRows, columns } from "./data";
 import keyprints from "./keyprints.json";
@@ -44,11 +44,19 @@ export async function keyboard(
   pick: (i: number) => void,
   sound: (down: boolean) => void,
 ) {
-  const [asset, prints] = await Promise.all([
-    new GLTFLoader().loadAsync("/assets/keyboard/keycaps.glb"),
-    loadPrints(),
-  ]);
-  const cap = (asset.scene.getObjectByName("keycap") as T.Mesh).geometry;
+  const prints = await loadPrints();
+  // A shared, indexed version of the original mould. No GLB parsing at startup.
+  const cap = new T.BufferGeometry();
+  const data = new T.InterleavedBuffer(new Int16Array(keycap.vertices), 6);
+  cap.setAttribute(
+    "position",
+    new T.InterleavedBufferAttribute(data, 3, 0, true),
+  );
+  cap.setAttribute(
+    "normal",
+    new T.InterleavedBufferAttribute(data, 3, 3, true),
+  );
+  cap.setIndex(keycap.indices);
   const modest = modestDevice();
   const overloaded = framePressure();
   let quality = 1;
@@ -179,6 +187,7 @@ export async function keyboard(
   const progress = () => T.MathUtils.clamp(scrollY / innerHeight, 0, 1.8);
   let rotation = progress(),
     visible = true,
+    painted = false,
     stop: (() => void) | undefined;
   function draw(dt: number) {
     const target = progress();
@@ -207,6 +216,7 @@ export async function keyboard(
       renderer.setPixelRatio(density(canvas.clientWidth, canvas.clientHeight));
     }
     renderer.render(scene, camera);
+    painted = true;
     if (!moving) {
       stop?.();
       stop = undefined;
@@ -217,30 +227,40 @@ export async function keyboard(
   }
   function density(w: number, h: number) {
     const native = Math.min(modest ? 2 : 3, Math.max(1.25, devicePixelRatio));
-    const maxPixels = modest ? 640000 : 1350000;
+    const maxPixels = modest ? 490000 : 1350000;
     return Math.max(
       1,
       Math.min(native, Math.sqrt(maxPixels / (w * h))) * quality,
     );
   }
+  let width = 0,
+    height = 0;
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || (width === w && height === h)) return;
+    width = w;
+    height = h;
     const span = Math.max(10.1, (7.88 * w) / h);
     camera.left = -span / 2;
     camera.right = span / 2;
     camera.top = (span * h) / w / 2;
     camera.bottom = -camera.top;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(density(w, h));
-    renderer.setSize(w, h, false);
+    renderer.setDrawingBufferSize(w, h, density(w, h));
+    painted = false;
     wake();
   }
   const resizeObserver = new ResizeObserver(resize);
   const intersection = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     if (visible) {
+      if (
+        painted &&
+        progress() === rotation &&
+        !keys.some((key) => key.depth || key.pressed)
+      )
+        return;
       rotation = progress();
       wake();
     } else {
@@ -313,7 +333,6 @@ export async function keyboard(
       }
     };
     scene.traverse(dispose);
-    asset.scene.traverse(dispose);
     for (const print of prints) print.dispose();
     renderer.dispose();
   };

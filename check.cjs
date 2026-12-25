@@ -177,8 +177,8 @@ const { chromium } = require("playwright-core");
           "Rivet",
         );
         await page.waitForTimeout(350);
-        // A cold open must finish the cover before starting WebGL or
-        // counting down the first demo step.
+        // A smaller GPU can have a pre-rendered, idle canvas. The first
+        // step and the visible scene still wait until the cover lands.
         await page
           .locator(".library")
           .screenshot({ path: "test-results/shelf.png" });
@@ -194,7 +194,9 @@ const { chromium } = require("playwright-core");
             face.querySelector(".seal svg").getBoundingClientRect().width > 8
           );
         });
-        assert.equal(await page.locator(".reader .visual canvas").count(), 0);
+        const visual = page.locator(".reader .visual");
+        assert.equal(await visual.getAttribute("data-visible"), "false");
+        assert.equal(await visual.getAttribute("data-ready"), "false");
         assert.equal(await page.locator(".reader .sequence .lit").count(), 1);
         await page
           .locator('.reader[open] .visual[data-ready="true"] canvas')

@@ -109,6 +109,19 @@
 .binding {
   transform-style: preserve-3d;
 }
+/* Resting touch books expose only their spines. Avoid compositing forty
+   edge-on faces while scrolling. Keyboard focus still unfolds the cover. */
+@media (hover: none) {
+  .library .book:not([data-moving]) {
+    perspective: none;
+  }
+  .book:not([data-moving]) .binding {
+    transform-style: flat;
+  }
+  .book:not([data-moving]) :is(.jacket, .pages) {
+    display: none;
+  }
+}
 @media (hover: hover) {
   .library[data-near="true"] .binding {
     will-change: transform;
@@ -317,11 +330,8 @@ html {
 body:has(.reader[open]) {
   overflow: hidden;
 }
-/* The modal is opaque. Keep shelf geometry for focus and scroll restoration
-   while excluding its textures from the first paint of the opening book. */
-.gallery:has(.reader[open]) .library {
-  visibility: hidden;
-}
+/* The opaque dialog covers the shelf. Keep its static layers intact so
+   closing the reader does not have to paint the bindings again. */
 .reader {
   position: fixed;
   inset: 0;
@@ -619,6 +629,12 @@ body:has(.reader[open]) {
 .shelfSky svg {
   width: max(100%, 710px);
   height: var(--headroom);
+}
+@media (hover: none) {
+  /* Composite just the narrow moving star strips above the wood. */
+  .library[data-near="true"] .shelfSky svg {
+    will-change: transform;
+  }
 }
 .shelfSky svg:nth-child(even) {
   transform: scaleX(-1);

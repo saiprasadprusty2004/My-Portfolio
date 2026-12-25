@@ -165,28 +165,27 @@ export default function Home() {
 
     const sections = Array.from(document.querySelectorAll("section"));
     let starts: number[] = [];
+    let bottom = 0;
     let active = -1;
     const scroll = () => {
       const line = window.scrollY + window.innerHeight * 0.42;
       let index = starts.length - 1;
       while (index > 0 && starts[index] > line) index--;
-      if (
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 2
-      )
-        index = sections.length - 1;
+      if (window.scrollY >= bottom) index = sections.length - 1;
       if (index !== active) {
         active = index;
         mark(sections[index].id);
       }
     };
     const measure = () => {
+      bottom = document.documentElement.scrollHeight - window.innerHeight - 2;
       starts = sections.map(
         (section) => section.getBoundingClientRect().top + window.scrollY,
       );
       scroll();
     };
     const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
     sections.forEach((section) => observer.observe(section));
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", scroll, { passive: true });

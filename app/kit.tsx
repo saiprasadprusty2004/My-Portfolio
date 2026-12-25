@@ -4,6 +4,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { modestDevice } from "./quality";
+
+// These trims occupy only a few dozen pixels on the handheld book page.
+const compact = typeof window !== "undefined" && modestDevice();
 
 export type Vec = [number, number, number];
 export type Demo = {
@@ -150,7 +154,7 @@ export function Ball({
 }: Shape & { radius: number }) {
   return (
     <mesh position={at}>
-      <sphereGeometry args={[radius, 24, 16]} />
+      <sphereGeometry args={[radius, compact ? 16 : 24, compact ? 10 : 16]} />
       <Finish color={color} lit={lit} />
     </mesh>
   );
@@ -165,7 +169,9 @@ export function Disc({
 }: Shape & { radius: number; h?: number }) {
   return (
     <mesh position={at} rotation={rot}>
-      <cylinderGeometry args={[radius, radius, h, 48]} />
+      <cylinderGeometry
+        args={[radius, radius, h, compact && radius < 1 ? 32 : 48]}
+      />
       {!lit && radius > 0.2 ? (
         <Inlay color={color ?? ink} size={[radius * 2, radius * 2, h]} disc />
       ) : (
@@ -184,7 +190,15 @@ export function Ring({
 }: Shape & { radius: number; w?: number; arc?: number }) {
   return (
     <mesh position={at} rotation={rot}>
-      <torusGeometry args={[radius, w, 8, 56, arc]} />
+      <torusGeometry
+        args={[
+          radius,
+          w,
+          compact ? 5 : 8,
+          compact && radius < 1 ? 36 : 56,
+          arc,
+        ]}
+      />
       <meshBasicMaterial color={color} />
     </mesh>
   );

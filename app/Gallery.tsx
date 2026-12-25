@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
 } from "react";
 import { useVisible } from "./ui";
+import { afterScrolling, modestDevice } from "./quality";
 import { play, ease } from "./timeline";
 import { Matrix4 } from "three/src/math/Matrix4.js";
 import {
@@ -44,11 +45,14 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const visual = useRef<HTMLDivElement>(null);
   const nearby = useVisible(ref, "620px 0px", 0, true);
+  const approaching = useVisible(ref, "1600px 0px");
   const inFrame = useVisible(visual, "0px", 0.4);
   const [index, select] = useState(0);
   const reader = useRef<HTMLDialogElement>(null);
   const [phase, setPhase] = useState<"shelf" | "turning" | "reading">("shelf");
   const [started, setStarted] = useState(false);
+  const [prepared, setPrepared] = useState(false);
+  const [warm, setWarm] = useState(false);
   const [rendered, setRendered] = useState<Scene | null>(null);
   const opened = phase !== "shelf";
   const reading = phase === "reading" || (opened && reduce);
@@ -61,13 +65,17 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const running = playback === "play" && live && !failed && stage < 3;
   const project = projects[index];
   const interactive = live && !failed;
-  const ready = !interactive || rendered === project.scene;
+  const ready = !interactive || (reading && rendered === project.scene);
   const visible = reading && inFrame && ready;
 
-  // Fetch the module on approach. Creating its WebGL context and compiling
-  // a model are deliberately outside the cover animation.
+  // On touch devices the hidden layout and first shader compilation used to
+  // compete with the scroll into the library and the first page turn.
   useEffect(() => {
-    if (nearby && interactive) {
+    if (!approaching || !interactive || opened || started || warm) return;
+    let cancelled = false;
+    let cancelWarm: (() => void) | undefined;
+    function prepare() {
+      setPrepared(true);
       for (const src of [
         "/shelf/binding.webp",
         "/shelf/hide.webp",
@@ -81,9 +89,26 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
         void image.decode().catch(() => {});
       }
       void loadTurn().catch(() => {});
-      void loadFlow().catch(() => setFailed(true));
+      void loadFlow()
+        .then(() => {
+          if (!cancelled && modestDevice())
+            cancelWarm = afterScrolling(() => setWarm(true));
+        })
+        .catch(() => {
+          if (!cancelled) setFailed(true);
+        });
     }
-  }, [nearby, interactive]);
+    const cancel = modestDevice() ? afterScrolling(prepare) : undefined;
+    if (!cancel) prepare();
+    return () => {
+      cancelled = true;
+      cancel?.();
+      cancelWarm?.();
+    };
+  }, [approaching, interactive, opened, started, warm]);
+  // Keep the first, pre-rendered model on demand until the page lands.
+  // All later books already share its WebGL context.
+  const warming = warm && !started && index === 0;
   const source = useRef<DOMRect | undefined>(undefined);
   useLayoutEffect(() => {
     const dialog = reader.current;
@@ -113,11 +138,16 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     if (!layer || reduce) queueMicrotask(finish);
     else if (turn) begin(turn);
     else void loadTurn().then(begin).catch(finish);
-    window.addEventListener("resize", finish);
+    const width = innerWidth;
+    const resize = () => {
+      // A collapsing touch browser toolbar should not end the turn.
+      if (width !== innerWidth || !modestDevice()) finish();
+    };
+    window.addEventListener("resize", resize);
     return () => {
       clearTimeout(timer);
       cancelled = true;
-      window.removeEventListener("resize", finish);
+      window.removeEventListener("resize", resize);
       stop?.();
       spread.style.opacity = "";
     };
@@ -201,11 +231,11 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       source.current =
         jacket && jacket.width > 55 ? jacket : slot?.getBoundingClientRect();
       choose(i);
-      setRendered(null);
+      if (started || i !== 0) setRendered(null);
       setPhase(reduce || !interactive ? "reading" : "turning");
       if (reduce || !interactive) setStarted(true);
     },
-    [choose, reduce, interactive],
+    [choose, reduce, interactive, started],
   );
   // Keep vertical scrolling native. Only capture a finger once the user
   // has moved horizontally, and let the first and last previews resist.
@@ -323,7 +353,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       <dialog
         ref={reader}
         className="reader"
-        data-near={nearby && interactive}
+        data-near={(prepared || started) && interactive}
         inert={!opened}
         aria-labelledby="bookTitle"
         onCancel={() => setPhase("shelf")}
@@ -395,9 +425,9 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
               >
                 {interactive && <BookMark scene={project.scene} />}
                 {interactive
-                  ? started && (
+                  ? (started || warm) && (
                       <Flow
-                        active={reading}
+                        active={reading || warming}
                         onReady={setRendered}
                         fail={() => setFailed(true)}
                         take={take}

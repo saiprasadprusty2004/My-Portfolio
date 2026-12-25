@@ -10,11 +10,13 @@ export function startMagic(
   finish: () => void,
   skipIntro: boolean,
 ) {
+  const modest = modestDevice();
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: false,
-    powerPreference: "high-performance",
+    depth: false,
+    powerPreference: modest ? "default" : "high-performance",
   });
   renderer.setClearColor(0, 0);
   const scene = new T.Scene();
@@ -28,7 +30,7 @@ export function startMagic(
   let seed = 46;
   const random = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const field = accretion();
+  const field = accretion(modest);
   const { group, uniforms } = field;
   scene.add(group);
   let glass = skipIntro ? null : makeGlass(innerWidth / innerHeight, random);
@@ -38,7 +40,6 @@ export function startMagic(
   const contact = document.getElementById("Contact")!;
   const slot = document.getElementById("valorant")!;
   let badge: ReturnType<typeof rankPortal> | undefined;
-  const modest = modestDevice();
   const overloaded = framePressure();
   let quality = modest ? 0.7 : 1,
     w = 0,
@@ -62,13 +63,18 @@ export function startMagic(
     radius = 1,
     scale = 1,
     atEnd = false;
-  let stop: (() => void) | undefined;
+  const reader = document.querySelector<HTMLDialogElement>("dialog.reader");
+  const near = new Set<Element>();
+  let stop: (() => void) | undefined,
+    pending = 0,
+    nextPaint = 0;
   const schedule = () => {
-    if (!stop && !closed) stop = onFrame(tick);
+    if (!stop && !closed && !reader?.open) stop = onFrame(tick);
   };
   function sleep() {
     stop?.();
     stop = undefined;
+    nextPaint = pending = 0;
   }
   function measure() {
     const rect = board.getBoundingClientRect();
@@ -84,7 +90,7 @@ export function startMagic(
             Math.min(
               devicePixelRatio,
               3,
-              Math.sqrt((modest ? 2100000 : 3650000) / (w * h)),
+              Math.sqrt((modest ? 3000000 : 3650000) / (w * h)),
             ),
           )
         : Math.min(
@@ -118,10 +124,11 @@ export function startMagic(
     scale = atEnd ? (box.height * 0.82) / (radius * h) : w <= 740 ? 0.83 : 0.92;
     // The keyboard's canvas overhangs its grid column. Fade the dust at
     // the text edge instead, especially when the Skills buttons wrap.
-    const copyEdge = skills.getBoundingClientRect().right;
+    const copyEdge =
+      w <= 740 || atEnd ? 0 : skills.getBoundingClientRect().right;
     const gutter = T.MathUtils.smoothstep(scroll, 0, h * 0.7);
     uniforms.clearZone.value.set(
-      matchMedia("(max-width: 740px)").matches
+      w <= 740 || atEnd
         ? -1.25
         : T.MathUtils.lerp(
             (rect.left * 2) / w - 1.1,
@@ -138,11 +145,14 @@ export function startMagic(
       : ratio * T.MathUtils.clamp((radius * h) / 486, 0.79, 1.12);
     field.dust.setDrawRange(
       0,
-      Math.round(
-        (atEnd ? Math.max(0.78, quality) : quality) *
-          (atEnd
-            ? radius * h * 22
-            : T.MathUtils.clamp(radius * h * 58, 11000, 36000)),
+      Math.min(
+        field.dust.attributes.position.count,
+        Math.round(
+          (atEnd ? Math.max(0.78, quality) : quality) *
+            (atEnd
+              ? radius * h * 22
+              : T.MathUtils.clamp(radius * h * 58, 11000, 36000)),
+        ),
       ),
     );
     dirty = false;
@@ -156,6 +166,7 @@ export function startMagic(
       renderer.setSize(width, height, false);
     uniforms.bufferSize.value.set(width, height);
   }
+  let resizeTimer = 0;
   function resize() {
     w = canvas.clientWidth || innerWidth;
     h = canvas.clientHeight || innerHeight;
@@ -163,6 +174,15 @@ export function startMagic(
     camera.updateProjectionMatrix();
     dirty = true;
     schedule();
+  }
+  // Mobile browser toolbars can resize the viewport on every scroll frame.
+  // Keep the buffer stable during that movement. Orientations and width
+  // changes still update immediately.
+  function queueResize() {
+    window.clearTimeout(resizeTimer);
+    if (modest && canvas.clientWidth === w && !glass)
+      resizeTimer = window.setTimeout(resize, 120);
+    else resize();
   }
   function clearGlass() {
     if (!glass) return;
@@ -172,14 +192,38 @@ export function startMagic(
     glass = null;
   }
   function tick(dt: number) {
+    const changed = dirty;
     if (dirty) measure();
-    if (!glass && !active && !badge?.group.visible) {
-      if (!cleared) renderer.clear();
+    if (!glass && !active && !badge?.visible) {
+      if (!cleared) canvas.style.visibility = "hidden";
       cleared = true;
       sleep();
       return;
     }
+    if (cleared) canvas.style.visibility = "";
     cleared = false;
+    // Preserve every input, scroll, fracture and portal frame. Only the very
+    // slow unattended dust needs a lower cadence on touch and small GPUs.
+    if (!glass && quality > 0.58 && overloaded(dt)) {
+      quality = Math.max(0.58, quality * 0.82);
+      dirty = true;
+    }
+    pending += dt;
+    const idle =
+      (modest || quality < 0.7) &&
+      !glass &&
+      !changed &&
+      !badge?.moving &&
+      energy < 0.04 &&
+      uniforms.power.value < 0.04 &&
+      time > 0.5;
+    if (idle) {
+      nextPaint -= dt;
+      if (nextPaint > 0.0006) return;
+      nextPaint = Math.max(0, nextPaint + 1 / (atEnd || !active ? 30 : 48));
+    } else nextPaint = 0;
+    dt = pending;
+    pending = 0;
     if (glass && armed) {
       fracture += dt / 1.15;
       glass.material.uniforms.time.value = fracture;
@@ -188,12 +232,8 @@ export function startMagic(
         finish();
       }
     }
-    if (!glass && quality > 0.58 && overloaded(dt)) {
-      quality = Math.max(0.58, quality * 0.82);
-      dirty = true;
-    }
     const day = document.documentElement.dataset.theme === "light" ? 1 : 0;
-    if (badge?.group.visible) {
+    if (badge?.visible) {
       badge.update(dt, day);
     }
     // Warm both particle and light shaders while the opening canvas is hidden.
@@ -241,15 +281,17 @@ export function startMagic(
     ) {
       delete document.documentElement.dataset.pane;
     }
-    if (glass ? !armed : !active && !badge?.group.visible) sleep();
+    if (glass && !armed) sleep();
   }
   function onScroll() {
+    if (!near.size && !glass) return;
+    const current = window.scrollY;
     impulse = T.MathUtils.clamp(
-      impulse + (scroll - window.scrollY) * 0.00026,
+      impulse + (scroll - current) * 0.00026,
       -0.11,
       0.11,
     );
-    scroll = window.scrollY;
+    scroll = current;
     dirty = true;
     schedule();
   }
@@ -263,17 +305,38 @@ export function startMagic(
     energy = 1;
     schedule();
   }
-  const observer = new ResizeObserver(() => {
+  function refresh() {
     dirty = true;
     schedule();
+  }
+  // No layout reads per scroll event through the middle of the page.
+  const visibility = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) near.add(entry.target);
+        else near.delete(entry.target);
+      }
+      scroll = window.scrollY;
+      refresh();
+    },
+    { rootMargin: "160px 0px" },
+  );
+  for (const element of [board, slot, contact]) visibility.observe(element);
+  const modal = new MutationObserver(() => {
+    if (reader?.open) sleep();
+    else refresh();
   });
+  if (reader)
+    modal.observe(reader, { attributes: true, attributeFilter: ["open"] });
+  const observer = new ResizeObserver(refresh);
   observer.observe(document.body);
   observer.observe(board);
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", queueResize);
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("pointermove", aim, { passive: true });
   document.addEventListener("pointerleave", center);
   window.addEventListener("skillpulse", pulse);
+  window.addEventListener("themechange", refresh);
   resize();
   // Compile and draw the intact pane before the reveal clock starts.
   if (glass) tick(0);
@@ -293,11 +356,15 @@ export function startMagic(
       closed = true;
       sleep();
       observer.disconnect();
-      window.removeEventListener("resize", resize);
+      visibility.disconnect();
+      modal.disconnect();
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener("resize", queueResize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", aim);
       document.removeEventListener("pointerleave", center);
       window.removeEventListener("skillpulse", pulse);
+      window.removeEventListener("themechange", refresh);
       clearGlass();
       field.dispose();
       badge?.dispose();

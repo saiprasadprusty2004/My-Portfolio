@@ -24,6 +24,10 @@ Dark is the default. The sun and moon buttons in the navigation bar and reader s
 
 The Three.js clock follows the display up to 144 Hz. Slower devices start with a smaller drawing buffer, fewer particles and fewer moving pages. The keyboard, project demos and particle effects reduce their resolution if frames repeatedly run over budget. The sky and distant stars pause briefly during scroll and book movement.
 
+Run `node artwork/keycap.mjs` after changing the original keyboard GLB. This rebuilds the shared mesh in `app/keycap.json`. The browser uses this compact geometry and each key's own artwork.
+
+Run `node mobile-performance.cjs` against a production server on port 3196 or set `PORTFOLIO_URL`. It measures animation frame callbacks during a scripted visit with a 390 × 844 touch viewport, 3× pixel density, two reported cores and 4× CPU slowdown. Set `CORES=8` to exercise touch detection independently of core count, `PROFILE=laptop` for the desktop layout or `RUNS=3` for repeated runs. The rates describe browser scheduling. They do not measure physical display refresh or the individual effects, which redraw at different rates.
+
 Run `node artwork/binding.cjs` after changing the 1024 × 1536 master in `artwork/gilding.png`. All twenty bindings share the generated WebP maps. The full cover loads as the shelf approaches. Run `node hover.cjs` with the production server on port 3193 to sweep across every book in both themes.
 
 With the production server on port 3193, run `node performance.cjs` for three fresh Chrome contexts. Set `PORTFOLIO_URL` to test another local address or `RUNS` to change the sample count. Set `LOW_POWER=1` to simulate a fourfold CPU slowdown and two reported logical processors. The test records response time, first paint, resource sizes and frame intervals for the glass reveal, book hover and page turn. The intervals measure browser scheduling. Actual presentation also depends on the GPU and display. Compare results on the same hardware and refresh setting.

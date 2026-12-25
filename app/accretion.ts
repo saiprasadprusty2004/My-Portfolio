@@ -46,7 +46,7 @@ vec3 foil(float v) {
   return mix(night,sun,day);
 }`;
 
-export function accretion() {
+export function accretion(modest: boolean) {
   const uniforms = {
     time: { value: 0 },
     power: { value: 0 },
@@ -62,11 +62,12 @@ export function accretion() {
   const bands = new T.BufferGeometry();
   const vertices: number[] = [],
     indices: number[] = [];
+  const segments = modest ? 96 : 192;
   for (const side of [-1, 1]) {
     for (let lane = 0; lane < 9; lane++) {
-      for (let i = 0; i <= 192; i++) {
+      for (let i = 0; i <= segments; i++) {
         const v = vertices.length / 3;
-        const x = (i / 96 - 1) * 2.25;
+        const x = ((2 * i) / segments - 1) * 2.25;
         vertices.push(x, side, -(lane + 1), x, side, lane + 1);
         if (i) indices.push(v - 2, v - 1, v, v, v - 1, v + 1);
       }
@@ -108,7 +109,7 @@ export function accretion() {
   light.frustumCulled = false;
   group.add(light);
   const dust = new T.BufferGeometry();
-  const seeds = new Float32Array(36000 * 3);
+  const seeds = new Float32Array((modest ? 18000 : 36000) * 3);
   let state = 858;
   for (let i = 0; i < seeds.length; i++) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;

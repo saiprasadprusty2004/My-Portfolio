@@ -114,10 +114,16 @@ export const Books = memo(function Books({
         bounds.set(slot, { height, slide });
       }
     }
-    measure();
-    const observer = new ResizeObserver(measure);
+    const touch = matchMedia("(hover: none)").matches;
+    const observer = new ResizeObserver(() => {
+      if (touch) bounds.clear();
+      else measure();
+    });
     observer.observe(library.current!);
-    window.addEventListener("resize", measure, { signal: controller.signal });
+    if (!touch) {
+      measure();
+      window.addEventListener("resize", measure, { signal: controller.signal });
+    }
     const cleanups = Array.from(books, (slot) => {
       const binding = slot.querySelector<HTMLElement>(".binding")!;
       const transform = new Matrix4(),
@@ -130,6 +136,7 @@ export const Books = memo(function Books({
         const from = amount;
         // The hit area stays on the shelf. Swing the front towards the
         // viewer and move end volumes inward so the whole face is visible.
+        if (!bounds.has(slot)) measure();
         const { height, slide } = bounds.get(slot)!;
         const duration = Math.max(0.075, out ? 0.32 * (1 - from) : 0.24 * from);
         pauseAmbient(duration * 1000 + 40);
@@ -207,6 +214,21 @@ export const Books = memo(function Books({
         <i />
         <span className="arcSigil" />
       </div>
+      <Volumes open={open} saved={saved} />
+    </div>
+  );
+});
+
+// Scrolling into range and pausing the sky do not change the twenty books.
+const Volumes = memo(function Volumes({
+  open,
+  saved,
+}: {
+  open: (i: number) => void;
+  saved: string[];
+}) {
+  return (
+    <>
       {projects.map((p, i) => {
         const [name, Icon, color, height] = bindings[p.scene];
         return (
@@ -248,6 +270,6 @@ export const Books = memo(function Books({
           </button>
         );
       })}
-    </div>
+    </>
   );
 });

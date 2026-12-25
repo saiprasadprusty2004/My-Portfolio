@@ -11,6 +11,7 @@ export function createSky(canvas: HTMLCanvasElement) {
     powerPreference: "low-power",
     alpha: false,
     antialias: false,
+    depth: false,
   });
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 5);
@@ -176,12 +177,20 @@ export function createSky(canvas: HTMLCanvasElement) {
     observer.observe(reader, { attributes: true, attributeFilter: ["open"] });
   resize();
   sync();
-  window.addEventListener("resize", resize);
+  // Collapsing mobile browser chrome can fire a resize every scroll frame.
+  // Stretch the existing mist until the viewport settles.
+  let timer = 0;
+  function queueResize() {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(resize, modest ? 150 : 65);
+  }
+  window.addEventListener("resize", queueResize);
   window.addEventListener("themechange", paint);
   return () => {
     stop?.();
     observer.disconnect();
-    window.removeEventListener("resize", resize);
+    window.clearTimeout(timer);
+    window.removeEventListener("resize", queueResize);
     window.removeEventListener("themechange", paint);
     sky.geometry.dispose();
     sky.material.dispose();
