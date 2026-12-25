@@ -310,6 +310,15 @@ const { chromium } = require("playwright-core");
       }
     }
     assert.equal(scenes.size, 20);
+    await page.locator(".backShelf").click();
+    await page.locator(".reader[open]").waitFor({ state: "detached" });
+    assert.equal(await page.locator(".turnLeaf").count(), 0);
+    assert(
+      await page
+        .locator(".book")
+        .last()
+        .evaluate((e) => document.activeElement === e),
+    );
     assert.deepEqual(errors, []);
     console.log("Gallery passed", scenes.size, "previews");
     console.log("fallback", await page.locator(".flat button").count());

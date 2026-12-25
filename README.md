@@ -26,6 +26,8 @@ The Three.js clock follows the display up to 144 Hz. Slower devices start with a
 
 Run `node artwork/keycap.mjs` after changing the original keyboard GLB. This rebuilds the shared mesh in `app/keycap.json`. The browser uses this compact geometry and each key's own artwork.
 
+Back to shelf, Escape and a click outside the spread reverse the Three.js book turn and return focus to the current book. Reduced motion keeps the return immediate. Run `node reader-memory.cjs` against port 3196 or set `PORTFOLIO_URL` to check that five round trips between Rivet and PracticeLoop release all the reader's WebGL buffers after closing.
+
 Run `node mobile-performance.cjs` against a production server on port 3196 or set `PORTFOLIO_URL`. It measures animation frame callbacks during a scripted visit with a 390 × 844 touch viewport, 3× pixel density, two reported cores and 4× CPU slowdown. Set `CORES=8` to exercise touch detection independently of core count, `PROFILE=laptop` for the desktop layout or `RUNS=3` for repeated runs. The rates describe browser scheduling. They do not measure physical display refresh or the individual effects, which redraw at different rates.
 
 Run `node artwork/binding.cjs` after changing the 1024 × 1536 master in `artwork/gilding.png`. All twenty bindings share the generated WebP maps. The full cover loads as the shelf approaches. Run `node hover.cjs` with the production server on port 3193 to sweep across every book in both themes.

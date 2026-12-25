@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { Group, MathUtils } from "three";
-import GoldDust from "./GoldDust";
+import GoldDust, { PositionGeometry } from "./GoldDust";
 function engraving() {
   const vertices: number[] = [];
   function point(a: number, r: number) {
@@ -63,9 +63,7 @@ export default function SpellLight({
     <>
       <group ref={seal} position={[0, 0, -3.5]}>
         <lineSegments>
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[dial, 3]} />
-          </bufferGeometry>
+          <PositionGeometry points={dial} />
           <lineBasicMaterial
             color={color}
             transparent

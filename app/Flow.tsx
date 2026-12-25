@@ -1,5 +1,12 @@
 "use client";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { framePressure, modestDevice } from "./quality";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Group, MathUtils } from "three";
@@ -29,7 +36,6 @@ import { Cube, Comic, Flashcards, Whiteboard } from "./PlayScenes";
 
 type Props = Demo & {
   scene: Scene;
-  visible: boolean;
   take: number;
   onReady: (scene: Scene) => void;
 };
@@ -65,7 +71,9 @@ function RenderBudget() {
   return null;
 }
 
-function Stage({ scene, take, onReady, ...demo }: Props) {
+// Visibility belongs to the frame loop. Pausing or closing the reader
+// should leave the model's geometry, lettering and materials untouched.
+const Stage = memo(function Stage({ scene, take, onReady, ...demo }: Props) {
   const root = useRef<Group>(null),
     age = useRef(0);
   const Model = worlds[scene];
@@ -126,7 +134,7 @@ function Stage({ scene, take, onReady, ...demo }: Props) {
       </group>
     </>
   );
-}
+});
 
 class Boundary extends Component<{ children: ReactNode; fail: () => void }> {
   state = { failed: false };
@@ -140,11 +148,12 @@ class Boundary extends Component<{ children: ReactNode; fail: () => void }> {
     return this.state.failed ? null : this.props.children;
   }
 }
-export default function Flow({
+export default memo(function Flow({
   fail,
   active,
+  visible,
   ...props
-}: Props & { fail: () => void; active: boolean }) {
+}: Props & { fail: () => void; active: boolean; visible: boolean }) {
   const modest = modestDevice();
   return (
     <div className="world" aria-hidden="true">
@@ -154,7 +163,7 @@ export default function Flow({
           camera={{ position: [0, 0, 10], zoom: 70, near: 0.1, far: 40 }}
           dpr={Math.min(devicePixelRatio, modest ? 1 : 1.5)}
           gl={{ antialias: !modest, alpha: true }}
-          frameloop={props.visible ? "always" : active ? "demand" : "never"}
+          frameloop={visible ? "always" : active ? "demand" : "never"}
           onCreated={({ gl }) =>
             gl.domElement.addEventListener("webglcontextlost", fail, {
               once: true,
@@ -178,4 +187,4 @@ export default function Flow({
       </Boundary>
     </div>
   );
-}
+});

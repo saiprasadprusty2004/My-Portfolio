@@ -232,6 +232,16 @@ async function run(browser, width, height, dpr, phone, theme) {
     await hit(".reader .themeToggle");
     assert.equal(await themeOf(), theme);
     await hit(".backShelf");
+    await find('.reader[data-phase="closing"] .turnLeaf .spine').waitFor({
+      state: "attached",
+    });
+    await find(".reader[open]").waitFor({ state: "detached" });
+    assert.equal(
+      await page.evaluate(() =>
+        document.activeElement?.getAttribute("aria-label"),
+      ),
+      "Open Rivet",
+    );
     await hit(".searchToggle");
     assert.equal(
       (await find(".matches button").first().textContent()).trim(),
@@ -300,6 +310,17 @@ async function run(browser, width, height, dpr, phone, theme) {
     }
     console.log(id, "opened", names.length, "projects");
     await hit(".backShelf");
+    await find(".reader[open]").waitFor({ state: "detached" });
+    const landing = await find(".book")
+      .last()
+      .evaluate((e) => ({
+        visible:
+          e.getBoundingClientRect().bottom <= innerHeight + 1 &&
+          e.getBoundingClientRect().top >= 0,
+        focused: document.activeElement === e,
+        opacity: e.style.opacity,
+      }));
+    assert.deepEqual(landing, { visible: true, focused: true, opacity: "" });
     await nav("Education");
     await page.waitForTimeout(360);
     await shot("education");

@@ -49,7 +49,11 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const inFrame = useVisible(visual, "0px", 0.4);
   const [index, select] = useState(0);
   const reader = useRef<HTMLDialogElement>(null);
-  const [phase, setPhase] = useState<"shelf" | "turning" | "reading">("shelf");
+  const [phase, setPhase] = useState<
+    "shelf" | "turning" | "reading" | "closing"
+  >("shelf");
+  const closing = phase === "closing";
+  const openness = useRef(0);
   const [started, setStarted] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const [warm, setWarm] = useState(false);
@@ -65,7 +69,8 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const running = playback === "play" && live && !failed && stage < 3;
   const project = projects[index];
   const interactive = live && !failed;
-  const ready = !interactive || (reading && rendered === project.scene);
+  const ready =
+    !interactive || ((reading || closing) && rendered === project.scene);
   const visible = reading && inFrame && ready;
 
   // On touch devices the hidden layout and first shader compilation used to
@@ -118,24 +123,34 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   }, [opened]);
   useLayoutEffect(() => {
     const dialog = reader.current;
-    if (!dialog || phase !== "turning") return;
+    if (!dialog || (phase !== "turning" && !closing)) return;
     const spread = dialog.querySelector<HTMLElement>(".showcase")!;
     const layer = dialog.querySelector<HTMLElement>(".turnLeaf");
+    const slot = closing
+      ? ref.current?.querySelectorAll<HTMLButtonElement>(".book")[index]
+      : undefined;
     let cancelled = false,
       stop: (() => void) | undefined;
     const finish = () => {
       if (cancelled || !dialog.open) return;
+      cancelled = true;
+      if (closing) {
+        dialog.close();
+        setPhase("shelf");
+        slot?.focus({ preventScroll: true });
+        return;
+      }
+      openness.current = 1;
       setStarted(true);
       setPhase("reading");
     };
-    spread.style.opacity = "0";
+    if (!closing) spread.style.opacity = "0";
     const timer = setTimeout(finish, 1800);
-    const begin = ({ openVolume }: NonNullable<typeof turn>) => {
+    const begin = ({ turnVolume }: NonNullable<typeof turn>) => {
       if (cancelled || !dialog.open || !layer) return;
-      clearTimeout(timer);
-      stop = openVolume(layer, spread, source.current, finish);
+      stop = turnVolume(layer, spread, source.current, finish, openness, slot);
     };
-    if (!layer || reduce) queueMicrotask(finish);
+    if (!layer || reduce || (closing && !slot)) queueMicrotask(finish);
     else if (turn) begin(turn);
     else void loadTurn().then(begin).catch(finish);
     const width = innerWidth;
@@ -151,21 +166,29 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       stop?.();
       spread.style.opacity = "";
     };
-  }, [phase, reduce]);
+  }, [phase, closing, reduce, index]);
   const guide = guides[project.scene];
-  function tryOption(i: number) {
-    setChoice(i);
-    setStage(project.scene === "flashcards" ? 0 : 1);
-    setPlayback(project.scene === "flashcards" ? "seek" : "play");
-    replay((t) => t + 1);
-  }
-  function advance() {
+  const tryOption = useCallback(
+    (i: number) => {
+      setChoice(i);
+      setStage(project.scene === "flashcards" ? 0 : 1);
+      setPlayback(project.scene === "flashcards" ? "seek" : "play");
+      replay((t) => t + 1);
+    },
+    [project.scene],
+  );
+  const advance = useCallback(() => {
     setPlayback("seek");
     if (stage === 3 && project.scene === "flashcards") {
       setChoice((choice + 1) % 3);
       setStage(0);
     } else setStage((stage + 1) % 4);
-  }
+  }, [stage, project.scene, choice]);
+  const drawStep = useCallback((step: number) => {
+    setStage(step);
+    setPlayback("seek");
+  }, []);
+  const failScene = useCallback(() => setFailed(true), []);
   const list = projects;
   // Reveal the gilded chapter heading first, then the ink on the page.
   useLayoutEffect(() => {
@@ -219,13 +242,20 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     reader.current?.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   function closeReader() {
+    if (closing) return;
+    if (interactive && !reduce && openness.current > 0 && turn) {
+      setPhase("closing");
+      return;
+    }
     reader.current?.close();
     setPhase("shelf");
+    ref.current?.querySelectorAll<HTMLButtonElement>(".book")[index]?.focus();
   }
   const openBook = useCallback(
     (i: number) => {
       const dialog = reader.current;
       if (!dialog || dialog.open) return;
+      openness.current = 0;
       const slot = ref.current?.querySelectorAll<HTMLElement>(".book")[i];
       const jacket = slot?.querySelector(".jacket")?.getBoundingClientRect();
       source.current =
@@ -353,10 +383,14 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       <dialog
         ref={reader}
         className="reader"
+        data-phase={phase}
         data-near={(prepared || started) && interactive}
         inert={!opened}
         aria-labelledby="bookTitle"
-        onCancel={() => setPhase("shelf")}
+        onCancel={(e) => {
+          e.preventDefault();
+          closeReader();
+        }}
         onClose={() => {
           if (!reader.current?.open) setPhase("shelf");
         }}
@@ -364,6 +398,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
           if (e.target === e.currentTarget) closeReader();
         }}
         onKeyDown={(e) => {
+          if (closing) return;
           if (
             interactive &&
             project.scene === "portfolio" &&
@@ -380,15 +415,17 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
           }
         }}
       >
-        {phase === "turning" && (
+        <div className="readerVeil" aria-hidden="true">
+          {opened && <Constellations live={reading && interactive} />}
+        </div>
+        {(phase === "turning" || closing) && (
           <div className="turnLeaf" aria-hidden="true">
             <div className="waitingCover">
               <Cover index={index} />
             </div>
           </div>
         )}
-        {opened && <Constellations live={reading && interactive} />}
-        <div className="spread">
+        <div className="spread" inert={closing}>
           <div className="galleryBar readerBar">
             <button className="backShelf" onClick={() => closeReader()}>
               <FiArrowLeft />
@@ -427,19 +464,16 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
                 {interactive
                   ? (started || warm) && (
                       <Flow
-                        active={reading || warming}
+                        active={reading || warming || (closing && ready)}
                         onReady={setRendered}
-                        fail={() => setFailed(true)}
+                        fail={failScene}
                         take={take}
                         scene={project.scene}
                         step={stage}
                         choice={choice}
                         choose={tryOption}
                         advance={advance}
-                        draw={(step) => {
-                          setStage(step);
-                          setPlayback("seek");
-                        }}
+                        draw={drawStep}
                         visible={
                           reading && inFrame && (!ready || playback !== "pause")
                         }

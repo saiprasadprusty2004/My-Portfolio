@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { ShaderMaterial, MathUtils } from "three";
+import { BufferAttribute, ShaderMaterial, MathUtils } from "three";
 import { useLightTheme } from "./ThemeToggle";
 import type { Vec } from "./kit";
 
@@ -10,6 +10,17 @@ const grains = Float32Array.from({ length: 3 * 1490 }, (_, i) =>
   i % 3 === 0 ? i / 3 : ((i * 163 + i * i * 29) % 2003) / 2003,
 );
 const penGrains = grains.subarray(0, 3 * 415);
+
+// Keep the attribute attached until Fiber disposes the geometry. A child
+// <bufferAttribute> detaches first, leaving its WebGL buffer behind.
+export function PositionGeometry({ points }: { points: Float32Array }) {
+  const attributes = useMemo(
+    () => ({ position: new BufferAttribute(points, 3) }),
+    [points],
+  );
+  return <bufferGeometry attributes={attributes} />;
+}
+
 // A narrow current of the same dust for travelling ink, signals and transfers.
 // Keep the seeds fixed. Only time changes per frame, even on a 144 Hz display.
 const threadVertex = `
@@ -116,9 +127,7 @@ export function GoldThread({
   });
   return (
     <points frustumCulled={false} renderOrder={2} raycast={() => {}}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[penGrains, 3]} />
-      </bufferGeometry>
+      <PositionGeometry points={penGrains} />
       <shaderMaterial
         ref={shader}
         uniforms={uniforms}
@@ -186,12 +195,7 @@ export default function GoldDust({
       renderOrder={nib ? 9 : 1}
       position-z={nib ? 0.02 : -2.7}
     >
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[nib ? penGrains : grains, 3]}
-        />
-      </bufferGeometry>
+      <PositionGeometry points={nib ? penGrains : grains} />
       <shaderMaterial
         ref={shader}
         uniforms={defaults}

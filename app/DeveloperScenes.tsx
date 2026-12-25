@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as T from "three";
 import { Box, Disc, Pose, Ring, Sign, Trail, type Demo, type Vec } from "./kit";
-import GoldDust from "./GoldDust";
+import GoldDust, { PositionGeometry } from "./GoldDust";
 import { astrolabe, illustratedCard, print } from "./engravings";
 import { useLightTheme } from "./ThemeToggle";
 
@@ -104,8 +104,16 @@ function ScriptLine({
     age = useRef(0);
   useEffect(() => () => ink.dispose(), [ink]);
   useFrame((_, delta) => {
+    if (!reveal) {
+      if (ref.current!.scale.x !== 1) {
+        ref.current!.scale.x = 1;
+        stroke.current!.map!.repeat.x = 1;
+      }
+      return;
+    }
+    if (age.current >= 1.11) return;
     const t = (age.current += Math.min(delta, 0.05));
-    const progress = reveal ? T.MathUtils.smoothstep(t, 0.24, 1.11) : 1;
+    const progress = T.MathUtils.smoothstep(t, 0.24, 1.11);
     stroke.current!.map!.repeat.x = progress;
     ref.current!.scale.x = progress;
   });
@@ -146,6 +154,7 @@ function Wax() {
       bevelThickness: 0.028,
     });
   }, []);
+  useEffect(() => () => stamp.dispose(), [stamp]);
   return (
     <group position-z={-0.03}>
       <mesh geometry={stamp}>
@@ -362,9 +371,7 @@ function Gem({
   return (
     <>
       <points>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[beads, 3]} />
-        </bufferGeometry>
+        <PositionGeometry points={beads} />
         <pointsMaterial color="#c2924b" size={1.5} />
       </points>
       <Pose

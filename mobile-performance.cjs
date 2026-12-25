@@ -99,7 +99,10 @@ const cores = Number(process.env.CORES || 2);
       );
       const ready = await page.evaluate(() => performance.now() | 0);
       await rest("demo", 2200);
+      await begin("close");
       await page.locator(".backShelf").evaluate((e) => e.click());
+      await page.locator(".reader[open]").waitFor({ state: "detached" });
+      await begin("");
       await move("#Contact", "scrollRank", 2200);
       await rest("contact");
       const result = await page.evaluate(() => ({

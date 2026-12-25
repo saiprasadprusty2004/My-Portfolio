@@ -19,9 +19,28 @@
   --script: Georgia, "Times New Roman", serif;
 }
 .reader::backdrop {
+  background: transparent;
+}
+.readerVeil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
   background:
     url("/stars.svg"),
     radial-gradient(ellipse at 50% 38%, #312450, #080714 86%);
+}
+.reader[data-phase="closing"] {
+  overflow: hidden;
+}
+.reader[data-phase="closing"] :is(.readerVeil,.readerBar,.showcase) {
+  will-change: opacity;
+}
+.turnLeaf .spine {
+  inset: auto;
+  backface-visibility: hidden;
+  pointer-events: none !important;
+  margin: 0;
+  color: #ffde9d;
 }
 .reader .readerBar {
   font-family: var(--script);
@@ -421,7 +440,7 @@
 [data-theme="light"] .reader .demoPanel[data-interactive="true"] .sequence button[aria-pressed="true"]:after {
   text-shadow: none;
 }
-[data-theme="light"] .reader::backdrop {
+[data-theme="light"] .readerVeil {
   background: radial-gradient(ellipse at center, #f7ecdc, #fffefa 80%);
 }
 [data-theme="light"] .reader .showcase:before,

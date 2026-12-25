@@ -136,6 +136,7 @@ export function Box({
       ),
     [x, y, z, r],
   );
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} position={at} rotation={rot}>
       {!lit && Math.min(x, y) > 0.3 ? (
@@ -305,19 +306,28 @@ export function Trail({
   show?: boolean;
   duration?: number;
 }) {
-  const geometry = useMemo(
-    () =>
-      new T.TubeGeometry(
-        new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p))),
-        72,
-        width,
-        6,
-        false,
-      ),
-    [points, width],
-  );
+  // Inline point arrays get a fresh identity on each demo step. Keep the
+  // same tube until the actual coordinates change. Each copy has its own
+  // draw range because the ink can advance independently.
+  const path = JSON.stringify(points);
+  const geometry = useMemo(() => {
+    const vertices: Vec[] = JSON.parse(path);
+    return new T.TubeGeometry(
+      new T.CatmullRomCurve3(vertices.map((p) => new T.Vector3(...p))),
+      72,
+      width,
+      6,
+      false,
+    );
+  }, [path, width]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   const amount = useRef(0);
   useFrame((_, dt) => {
+    if (
+      amount.current === (show ? 1 : 0) &&
+      geometry.drawRange.count !== Infinity
+    )
+      return;
     amount.current = T.MathUtils.clamp(
       amount.current + ((show ? 1 : -1) * Math.min(dt, 0.07)) / duration,
       0,
