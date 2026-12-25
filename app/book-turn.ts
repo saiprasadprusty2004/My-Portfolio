@@ -6,15 +6,23 @@ import {
 import { play } from "./timeline";
 import { modestDevice } from "./quality";
 
+// The camera is fixed for a turn. CSS3DRenderer handles its perspective
+// and DOM placement. Its object transform flips the local Y axis for CSS.
+function projection(face: CSS3DObject) {
+  const m = face.matrixWorld.elements.slice();
+  for (let i = 4; i < 8; i++) m[i] = -m[i];
+  return "translate(-50%,-50%) matrix3d(" + m.join(",") + ")";
+}
+
 // CSS3DRenderer keeps the artwork on the same type and fabric as the shelf.
 // All the boards and leaves rotate around the book's local spine.
-export function turnVolume(
+export function prepareVolume(
   layer: HTMLElement,
   spread: HTMLElement,
   source: DOMRect | undefined,
-  finish: () => void,
   openness: { current: number },
-  slot?: HTMLButtonElement,
+  slot: HTMLButtonElement | undefined,
+  idle = false,
 ) {
   const closing = !!slot;
   const initial = closing ? openness.current : 0;
@@ -39,6 +47,7 @@ export function turnVolume(
   // shelf into view while the reader is still opaque, then measure just once.
   let target = slot?.getBoundingClientRect();
   if (slot && target && (target.top < 80 || target.bottom > h - 6)) {
+    if (idle) return;
     slot.scrollIntoView({ block: "center", behavior: "instant" });
     target = slot.getBoundingClientRect();
   }
@@ -122,7 +131,6 @@ export function turnVolume(
     spine.rotation.y = -Math.PI / 2;
     spine.position.z = 4 - thickness / 2;
     book.add(spine);
-    slot.style.opacity = "0";
   }
   // The seal releases a spiral of fine gold dust as the first leaf turns.
   const sparks = Array.from({ length: modest ? 4 : 9 }, (_, i) => {
@@ -134,117 +142,222 @@ export function turnVolume(
     return spark;
   });
   const { smoothstep, lerp } = MathUtils;
-  layer.append(view.domElement);
-  let landingFrame = 0;
-  const stop = play(
-    closing ? Math.max(0.16, 0.86 * initial) : 1.06,
-    (progress) => {
-      // Reverse from the last drawn pose if Back was pressed mid-turn.
-      const t = closing ? initial * (1 - progress) : progress;
-      openness.current = t;
-      const dock = closing ? 1 - smoothstep(t, 0, Math.min(initial, 0.42)) : 0;
-      // Let the illustrated face settle square to the camera before the
-      // hinge moves. Anchor the spine rather than rotating around the title.
-      const lift = smoothstep(t, 0, 0.32);
-      const release = smoothstep(t, 0.41, 0.8);
-      const size = lerp(lerp(startScale, 1, lift), landingScale, dock);
-      const aspect = lerp(faceWidth / width, 1, smoothstep(t, 0.48, 0.71));
-      const angle = closing ? 1 - smoothstep(t, 0, Math.min(initial, 0.31)) : 0;
-      const tilt = lerp(
-        -0.5 * (1 - lift),
-        Math.PI / 2 - Math.atan(dockX / distance),
-        angle,
+  const duration = closing ? Math.max(0.16, 0.86 * initial) : 1.06;
+  const alpha = new Map<HTMLElement, number>();
+  const position = (progress: number) => {
+    // Reverse from the last drawn pose if Back was pressed mid-turn.
+    const t = closing ? initial * (1 - progress) : progress;
+    const dock = closing ? 1 - smoothstep(t, 0, Math.min(initial, 0.42)) : 0;
+    // Let the illustrated face settle square to the camera before the
+    // hinge moves. Anchor the spine rather than rotating around the title.
+    const lift = smoothstep(t, 0, 0.32);
+    const release = smoothstep(t, 0.41, 0.8);
+    const size = lerp(lerp(startScale, 1, lift), landingScale, dock);
+    const aspect = lerp(faceWidth / width, 1, smoothstep(t, 0.48, 0.71));
+    const angle = closing ? 1 - smoothstep(t, 0, Math.min(initial, 0.31)) : 0;
+    const tilt = lerp(
+      -0.5 * (1 - lift),
+      Math.PI / 2 - Math.atan(dockX / distance),
+      angle,
+    );
+    const center = lerp(
+      lerp(fromX, endX + (single ? width / 2 : 0), lift),
+      dockX,
+      dock,
+    );
+    if (spine) alpha.set(spine.element, angle > 0 ? 1 : 0);
+    book.position.set(
+      center +
+        (thickness / 2 - 4) * size * Math.sin(tilt) * angle -
+        width *
+          aspect *
+          0.5 *
+          size *
+          Math.cos(tilt) *
+          (single ? 1 : 1 - release),
+      lerp(lerp(fromY, endY, lift), dockY, dock) +
+        height * 0.065 * Math.sin(dock * Math.PI),
+      0,
+    );
+    if (angle > 0) {
+      // Keep the outside corners in frame when returning to an end slot.
+      const reach = size * width * aspect * Math.max(0, Math.cos(tilt));
+      const edge = size * thickness * Math.sin(tilt);
+      const limit = w / 2 - 9;
+      book.position.x = MathUtils.clamp(
+        book.position.x,
+        -limit + edge,
+        limit - reach,
       );
-      const center = lerp(
-        lerp(fromX, endX + (single ? width / 2 : 0), lift),
-        dockX,
-        dock,
-      );
-      if (spine) spine.visible = angle > 0;
-      book.position.set(
-        center +
-          (thickness / 2 - 4) * size * Math.sin(tilt) * angle -
+    }
+    book.scale.set(size * aspect, size, size);
+    book.rotation.set(
+      0.085 * (1 - lift) * (1 - dock),
+      tilt,
+      0.035 * (1 - lift) * (1 - dock),
+    );
+    cover.rotation.y = -Math.PI * smoothstep(t, 0.42, 0.91);
+    pages.forEach((page, i) => {
+      page.rotation.y =
+        -Math.PI * smoothstep(t, 0.49 - 0.044 * i, 0.98 - 0.036 * i);
+    });
+    const bloom = smoothstep(t, 0.17, 0.95);
+    const strength = Math.sin(Math.PI * bloom);
+    sparks.forEach((spark, i) => {
+      const a = i * 2.39996 + bloom * (i % 2 ? 1.6 : -1.2);
+      const distance = 0.12 + (i % 5) * 0.06 + bloom * 0.83;
+      spark.position.set(
+        book.position.x +
           width *
-            aspect *
-            0.5 *
-            size *
-            Math.cos(tilt) *
-            (single ? 1 : 1 - release),
-        lerp(lerp(fromY, endY, lift), dockY, dock) +
-          height * 0.065 * Math.sin(dock * Math.PI),
-        0,
+            book.scale.x *
+            (0.44 * (1 - release) + Math.cos(a) * distance),
+        book.position.y +
+          height * (Math.sin(a) * distance * 0.56 + 0.16 * bloom),
+        100 + 65 * Math.sin(a),
       );
-      if (angle > 0) {
-        // Keep the outside corners in frame when returning to an end slot.
-        const reach = size * width * aspect * Math.max(0, Math.cos(tilt));
-        const edge = size * thickness * Math.sin(tilt);
-        const limit = w / 2 - 9;
-        book.position.x = MathUtils.clamp(
-          book.position.x,
-          -limit + edge,
-          limit - reach,
-        );
+      spark.rotation.z = a * 0.35;
+      // Avoid a singular matrix at either end of the track.
+      spark.scale.setScalar(
+        Math.max(0.00001, strength * (0.36 + (i % 4) * 0.21)),
+      );
+    });
+    if (slot) {
+      const land = 1 - smoothstep(t, 0, Math.min(initial, 0.065));
+      alpha.set(slot, land);
+      alpha.set(veil, smoothstep(1 - progress, 0.18, 0.57));
+      alpha.set(bar, smoothstep(1 - progress, 0.73, 1));
+      alpha.set(layer, (1 - land) * (1 - smoothstep(t, 0.84, 1)));
+    } else alpha.set(layer, 1 - smoothstep(t, 0.84, 1));
+    // Rasterize the spread during the pause on the front cover. The
+    // first visible page turn can then reuse that surface until it lands.
+    alpha.set(
+      spread,
+      Math.max(closing || t < 0.32 ? 0 : 1 / 255, smoothstep(t, 0.74, 0.96)),
+    );
+    return t;
+  };
+  const draw = (progress: number) => {
+    openness.current = position(progress);
+    alpha.forEach((value, el) => (el.style.opacity = String(value)));
+    view.render(scene, camera);
+  };
+  const timing = { duration: duration * 1000, fill: "both" as const };
+  const effects: KeyframeEffect[] = [];
+  let paperFade: KeyframeEffect | undefined;
+  if (
+    modest &&
+    typeof KeyframeEffect === "function" &&
+    typeof Animation === "function"
+  ) {
+    // Bake the same Three.js poses into compositor tracks. The browser
+    // interpolates between them at display refresh, even if layout or
+    // a shader compile occupies the main thread.
+    // Build the initial DOM tree offscreen. An idle return can attach it
+    // directly on tap without another traversal or any intermediate paints.
+    position(0);
+    view.render(scene, camera);
+    const poses = new Map<CSS3DObject, string[]>();
+    scene.traverse((node) => {
+      if (node instanceof CSS3DObject) poses.set(node, []);
+    });
+    const fades = new Map<HTMLElement, number[]>();
+    alpha.forEach((_, el) => fades.set(el, []));
+    const count = Math.ceil(duration * 72);
+    for (let i = 0; i <= count; i++) {
+      if (i) {
+        position(i / count);
+        scene.updateMatrixWorld();
       }
-      book.scale.set(size * aspect, size, size);
-      book.rotation.set(
-        0.085 * (1 - lift) * (1 - dock),
-        tilt,
-        0.035 * (1 - lift) * (1 - dock),
-      );
-      cover.rotation.y = -Math.PI * smoothstep(t, 0.42, 0.91);
-      pages.forEach((page, i) => {
-        page.rotation.y =
-          -Math.PI * smoothstep(t, 0.49 - 0.044 * i, 0.98 - 0.036 * i);
-      });
-      const bloom = smoothstep(t, 0.17, 0.95);
-      const strength = Math.sin(Math.PI * bloom);
-      sparks.forEach((spark, i) => {
-        const a = i * 2.39996 + bloom * (i % 2 ? 1.6 : -1.2);
-        const distance = 0.12 + (i % 5) * 0.06 + bloom * 0.83;
-        spark.position.set(
-          book.position.x +
-            width *
-              book.scale.x *
-              (0.44 * (1 - release) + Math.cos(a) * distance),
-          book.position.y +
-            height * (Math.sin(a) * distance * 0.56 + 0.16 * bloom),
-          100 + 65 * Math.sin(a),
-        );
-        spark.rotation.z = a * 0.35;
-        spark.scale.setScalar(strength * (0.36 + (i % 4) * 0.21));
-      });
-      if (slot) {
-        const land = 1 - smoothstep(t, 0, Math.min(initial, 0.065));
-        slot.style.opacity = String(land);
-        veil.style.opacity = String(smoothstep(t / initial, 0.18, 0.57));
-        bar.style.opacity = String(smoothstep(t / initial, 0.73, 1));
-        layer.style.opacity = String((1 - land) * (1 - smoothstep(t, 0.84, 1)));
-      } else if (t >= 0.84)
-        layer.style.opacity = String(1 - smoothstep(t, 0.84, 1));
-      // Rasterize the spread during the pause on the front cover. The
-      // first visible page turn can then reuse that surface until it lands.
-      if (closing || t >= 0.32)
-        spread.style.opacity = String(
-          Math.max(closing ? 0 : 1 / 255, smoothstep(t, 0.74, 0.96)),
-        );
-      view.render(scene, camera);
-    },
-    () => {
-      // Let the browser present the landed spine before dialog.close()
-      // restores focus and synchronously lays out the page underneath.
+      poses.forEach((track, face) => track.push(projection(face)));
+      fades.forEach((track, el) => track.push(alpha.get(el)!));
+    }
+    poses.forEach((transform, face) =>
+      effects.push(new KeyframeEffect(face.element, { transform }, timing)),
+    );
+    fades.forEach((opacity, el) => {
+      const fade = new KeyframeEffect(el, { opacity }, timing);
+      if (closing || el !== spread) effects.push(fade);
+      else paperFade = fade;
+    });
+  }
+  function matches(book: HTMLButtonElement | undefined) {
+    if (
+      !target ||
+      !book ||
+      book !== slot ||
+      innerWidth !== w ||
+      innerHeight !== h
+    )
+      return false;
+    const current = spread.getBoundingClientRect();
+    const end = book.getBoundingClientRect();
+    return (
+      current.top === rect.top &&
+      current.left === rect.left &&
+      current.width === rect.width &&
+      current.height === rect.height &&
+      end.top === target.top &&
+      end.left === target.left &&
+      end.width === target.width &&
+      end.height === target.height
+    );
+  }
+  function start(finish: () => void, prime: () => void) {
+    layer.append(view.domElement);
+    let landingFrame = 0;
+    const landed = () => {
+      // Present the landed spine before dialog.close() restores focus.
       if (closing) landingFrame = requestAnimationFrame(finish);
       else finish();
-    },
-  );
-  return () => {
-    cancelAnimationFrame(landingFrame);
-    stop();
-    view.domElement.remove();
-    spread.style.opacity = "";
-    layer.style.opacity = "";
-    if (slot) {
-      slot.style.opacity = "";
-      veil.style.opacity = bar.style.opacity = "";
-    }
-  };
+    };
+    let stop: () => void;
+    if (effects.length) {
+      openness.current = initial;
+      const launch = (effect: KeyframeEffect) => {
+        const animation = new Animation(effect, document.timeline);
+        animation.play();
+        return animation;
+      };
+      const tracks = effects.map(launch);
+      const clock = tracks[0];
+      // Don't rasterize a second screen of paper at the same time as the
+      // binding. Enrol the spread on the same clock once the cover is up.
+      // Render the model's first demand frame behind the opaque cover.
+      const paper = !paperFade
+        ? 0
+        : window.setTimeout(() => {
+            const fade = launch(paperFade!);
+            if (clock.startTime !== null) fade.startTime = clock.startTime;
+            tracks.push(fade);
+          }, timing.duration * 0.29);
+      const demo = closing
+        ? 0
+        : window.setTimeout(prime, timing.duration * 0.43);
+      clock.onfinish = landed;
+      stop = () => {
+        window.clearTimeout(paper);
+        window.clearTimeout(demo);
+        // Escape can reverse the turn between frames.
+        if (!closing && openness.current !== 1)
+          openness.current = Math.min(
+            1,
+            Number(clock.currentTime) / timing.duration,
+          );
+        clock.onfinish = null;
+        tracks.forEach((track) => track.cancel());
+      };
+    } else stop = play(duration, draw, landed);
+    return () => {
+      cancelAnimationFrame(landingFrame);
+      stop();
+      view.domElement.remove();
+      spread.style.opacity = "";
+      layer.style.opacity = "";
+      if (slot) {
+        slot.style.opacity = "";
+        veil.style.opacity = bar.style.opacity = "";
+      }
+    };
+  }
+  return { start, matches };
 }

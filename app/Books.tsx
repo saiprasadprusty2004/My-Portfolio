@@ -1,7 +1,13 @@
 import { clamp } from "three/src/math/MathUtils.js";
 import { Matrix4 } from "three/src/math/Matrix4.js";
 import { ease, play, pauseAmbient } from "./timeline";
-import { useEffect, useRef, memo, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  memo,
+  type CSSProperties,
+} from "react";
 import {
   FiZap,
   FiBookOpen,
@@ -93,8 +99,14 @@ export const Books = memo(function Books({
   saved: string[];
 }) {
   const library = useRef<HTMLDivElement>(null);
+  const retract = useRef<(() => void) | null>(null);
+  const paused = useRef(!live);
+  useLayoutEffect(() => {
+    paused.current = !live;
+    if (!live) retract.current?.();
+  }, [live]);
   useEffect(() => {
-    if (!live || !nearby) return;
+    if (!nearby) return;
     const books = library.current!.querySelectorAll<HTMLButtonElement>(".book");
     const controller = new AbortController();
     // Batch geometry reads on resize, never between one book leaving
@@ -133,6 +145,7 @@ export const Books = memo(function Books({
       let amount = 0,
         stop: (() => void) | undefined;
       function move(out: boolean) {
+        if (paused.current) return;
         if (!out && !slot.hasAttribute("data-moving")) return;
         stop?.();
         const from = amount;
@@ -169,6 +182,13 @@ export const Books = memo(function Books({
           },
         );
       }
+      function reset() {
+        if (!slot.hasAttribute("data-moving")) return;
+        stop?.();
+        amount = 0;
+        binding.style.transform = slot.style.zIndex = "";
+        delete slot.dataset.moving;
+      }
       const options = { signal: controller.signal };
       slot.addEventListener(
         "pointerenter",
@@ -186,18 +206,18 @@ export const Books = memo(function Books({
         options,
       );
       slot.addEventListener("blur", () => move(false), options);
-      return () => {
-        stop?.();
-        binding.style.transform = slot.style.zIndex = "";
-        delete slot.dataset.moving;
-      };
+      return reset;
     });
+    // The native modal already makes the shelf inert. Keep the listeners
+    // and measurements instead of rebuilding all 21 on each close.
+    retract.current = () => cleanups.forEach((reset) => reset());
     return () => {
       controller.abort();
       observer.disconnect();
       cleanups.forEach((fn) => fn());
+      retract.current = null;
     };
-  }, [live, nearby]);
+  }, [nearby]);
   return (
     <div
       ref={library}

@@ -57,6 +57,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const [started, setStarted] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const [warm, setWarm] = useState(false);
+  const [primed, setPrimed] = useState(false);
   const [rendered, setRendered] = useState<Scene | null>(null);
   const opened = phase !== "shelf";
   const reading = phase === "reading" || (opened && reduce);
@@ -113,8 +114,48 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   }, [approaching, interactive, opened, started, warm]);
   // Keep the first, pre-rendered model on demand until the page lands.
   // All later books already share its WebGL context.
-  const warming = warm && !started && index === 0;
+  const warming =
+    (warm && !started && index === 0) || (phase === "turning" && primed);
   const source = useRef<DOMRect | undefined>(undefined);
+  const returnTurn =
+    useRef<ReturnType<typeof import("./book-turn").prepareVolume>>(undefined);
+  // Prepare just the current return while the reader is idle. Don't scroll
+  // to another shelf or mount any visible layers until Back is pressed.
+  useEffect(() => {
+    if (
+      !reading ||
+      !ready ||
+      !interactive ||
+      reduce ||
+      !turn ||
+      !modestDevice()
+    )
+      return;
+    const { prepareVolume } = turn;
+    const dialog = reader.current!;
+    const slot =
+      ref.current?.querySelectorAll<HTMLButtonElement>(".book")[index];
+    if (!slot) return;
+    // The active demo can keep every frame busy. Bound the idle wait so
+    // a quick return doesn't have to build the entire track on tap.
+    const timer = afterScrolling(() => {
+      const layer = dialog.querySelector<HTMLElement>(".returnStandby");
+      const spread = dialog.querySelector<HTMLElement>(".showcase");
+      if (dialog.open && layer && spread)
+        returnTurn.current = prepareVolume(
+          layer,
+          spread,
+          source.current,
+          openness,
+          slot,
+          true,
+        );
+    }, 160);
+    return () => {
+      timer();
+      returnTurn.current = undefined;
+    };
+  }, [reading, ready, interactive, reduce, index, favorites.saved]);
   useLayoutEffect(() => {
     const dialog = reader.current;
     if (!dialog || !opened) return;
@@ -136,6 +177,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       cancelled = true;
       if (closing) {
         dialog.close();
+        if (started || index !== 0 || !warm) setRendered(null);
         setPhase("shelf");
         slot?.focus({ preventScroll: true });
         return;
@@ -146,11 +188,19 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     };
     if (!closing) spread.style.opacity = "0";
     const timer = setTimeout(finish, 1800);
-    const begin = ({ turnVolume }: NonNullable<typeof turn>) => {
+    const begin = ({ prepareVolume }: NonNullable<typeof turn>) => {
       if (cancelled || !dialog.open || !layer) return;
-      stop = turnVolume(layer, spread, source.current, finish, openness, slot);
+      const cached = returnTurn.current;
+      const plan =
+        closing && cached?.matches(slot)
+          ? cached
+          : prepareVolume(layer, spread, source.current, openness, slot);
+      stop = plan?.start(finish, () => {
+        if (!cancelled && !(warm && !started && index === 0)) setPrimed(true);
+      });
     };
-    if (!layer || reduce || (closing && !slot)) queueMicrotask(finish);
+    if (!layer || reduce || (closing && (!slot || !openness.current)))
+      queueMicrotask(finish);
     else if (turn) begin(turn);
     else void loadTurn().then(begin).catch(finish);
     const width = innerWidth;
@@ -166,7 +216,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       stop?.();
       spread.style.opacity = "";
     };
-  }, [phase, closing, reduce, index]);
+  }, [phase, closing, reduce, index, started, warm]);
   const guide = guides[project.scene];
   const tryOption = useCallback(
     (i: number) => {
@@ -239,15 +289,22 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     setStage(0);
     setPlayback("play");
     replay((t) => t + 1);
-    reader.current?.scrollTo({ top: 0, behavior: "instant" });
+    if (reader.current?.open)
+      reader.current.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   function closeReader() {
     if (closing) return;
-    if (interactive && !reduce && openness.current > 0 && turn) {
+    if (
+      interactive &&
+      !reduce &&
+      (openness.current > 0 || phase === "turning") &&
+      turn
+    ) {
       setPhase("closing");
       return;
     }
     reader.current?.close();
+    if (started || index !== 0 || !warm) setRendered(null);
     setPhase("shelf");
     ref.current?.querySelectorAll<HTMLButtonElement>(".book")[index]?.focus();
   }
@@ -256,16 +313,17 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       const dialog = reader.current;
       if (!dialog || dialog.open) return;
       openness.current = 0;
+      setPrimed(false);
       const slot = ref.current?.querySelectorAll<HTMLElement>(".book")[i];
       const jacket = slot?.querySelector(".jacket")?.getBoundingClientRect();
       source.current =
         jacket && jacket.width > 55 ? jacket : slot?.getBoundingClientRect();
       choose(i);
-      if (started || i !== 0) setRendered(null);
+      if (i !== 0) setRendered(null);
       setPhase(reduce || !interactive ? "reading" : "turning");
       if (reduce || !interactive) setStarted(true);
     },
-    [choose, reduce, interactive, started],
+    [choose, reduce, interactive],
   );
   // Keep vertical scrolling native. Only capture a finger once the user
   // has moved horizontally, and let the first and last previews resist.
@@ -418,9 +476,13 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
         <div className="readerVeil" aria-hidden="true">
           {opened && <Constellations live={reading && interactive} />}
         </div>
-        {(phase === "turning" || closing) && (
-          <div className="turnLeaf" aria-hidden="true">
-            <div className="waitingCover">
+        {opened && interactive && (
+          <div
+            className={reading ? "returnStandby" : "turnLeaf"}
+            hidden={reading}
+            aria-hidden="true"
+          >
+            <div className="waitingCover" hidden={!!turn}>
               <Cover index={index} />
             </div>
           </div>
@@ -462,7 +524,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
               >
                 {interactive && <BookMark scene={project.scene} />}
                 {interactive
-                  ? (started || warm) && (
+                  ? (started || warm || warming) && (
                       <Flow
                         active={reading || warming || (closing && ready)}
                         onReady={setRendered}

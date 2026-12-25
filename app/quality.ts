@@ -38,7 +38,7 @@ export function framePressure() {
 
 // Avoid decoding artwork or compiling a scene in the middle of a fling.
 // On browsers without idle callbacks, wait for the same quiet interval.
-export function afterScrolling(work: () => void) {
+export function afterScrolling(work: () => void, idleTimeout = 600) {
   let timer = 0,
     idle = 0;
   function cancel() {
@@ -55,7 +55,7 @@ export function afterScrolling(work: () => void) {
     if (idle) window.cancelIdleCallback(idle);
     timer = window.setTimeout(() => {
       if (typeof window.requestIdleCallback === "function")
-        idle = window.requestIdleCallback(run, { timeout: 600 });
+        idle = window.requestIdleCallback(run, { timeout: idleTimeout });
       else run();
     }, 180);
   }

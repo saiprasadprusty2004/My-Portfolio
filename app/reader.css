@@ -363,6 +363,7 @@
   color: var(--accent);
 }
 .reader .turnLeaf {
+  contain: strict;
   will-change: opacity;
 }
 /* Keep a real cover in view while the Three.js renderer is loading. */
@@ -376,6 +377,7 @@
   width: min(76vw, 48vh);
   aspect-ratio: .72;
 }
+.waitingCover[hidden],
 .waitingCover:not(:only-child) {
   display: none;
 }

@@ -234,6 +234,31 @@ async function run(browser, width, height, dpr, phone, theme) {
     await page.waitForTimeout(730);
     await shot("projects");
     assert.equal(await find(".book").count(), 21);
+    if (phone) {
+      // Interrupt the compositor midway through the first opening, then
+      // verify its effects are gone before reopening the same volume.
+      await hit(".book:first-of-type");
+      await page.waitForFunction(() =>
+        document
+          .querySelector(".turnLeaf")
+          ?.getAnimations({ subtree: true })
+          .some(
+            (a) =>
+              a.effect.target.classList.contains("coverArt") &&
+              a.currentTime >= 200 &&
+              a.playState === "running",
+          ),
+      );
+      await page.keyboard.press("Escape");
+      await find(".reader[open]").waitFor({ state: "detached" });
+      assert.equal(await find(".turnLeaf").count(), 0);
+      assert.equal(
+        await find(".book")
+          .first()
+          .evaluate((b) => b.getAnimations().length),
+        0,
+      );
+    }
     await hit(".book:first-of-type");
     await find('.reader[open] .visual[data-ready="true"] canvas').waitFor({
       state: "attached",
@@ -251,6 +276,17 @@ async function run(browser, width, height, dpr, phone, theme) {
     await find('.reader[data-phase="closing"] .turnLeaf .spine').waitFor({
       state: "attached",
     });
+    if (phone) {
+      assert(
+        await find(".turnLeaf .spine").evaluate((spine) =>
+          spine
+            .getAnimations()
+            .some((a) =>
+              a.effect.getKeyframes().some((frame) => frame.transform),
+            ),
+        ),
+      );
+    }
     await find(".reader[open]").waitFor({ state: "detached" });
     assert.equal(
       await page.evaluate(() =>
