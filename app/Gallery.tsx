@@ -8,7 +8,9 @@ import {
   useEffect,
   useLayoutEffect,
 } from "react";
-import { useInView } from "motion/react";
+import { useVisible } from "./ui";
+import { play, ease } from "./timeline";
+import { Matrix4 } from "three/src/math/Matrix4.js";
 import {
   FiArrowUpRight,
   FiArrowLeft,
@@ -22,9 +24,15 @@ import {
 import { projects, type Scene } from "./projects";
 import { guides, demoSteps } from "./guides";
 import "./demos.css";
+import "./reader.css";
+import Constellations from "./Constellations";
+import ShelfSky from "./ShelfSky";
+import ThemeToggle from "./ThemeToggle";
 import ProjectFinder, { useFavorites, SaveProject } from "./ProjectFinder";
 import { BookMark, Books, Cover, volume } from "./Books";
-import Preview from "./Previews";
+const Preview = dynamic(() => import("./Previews"), { ssr: false });
+let turn: typeof import("./book-turn") | undefined;
+const loadTurn = async () => (turn ??= await import("./book-turn"));
 import { github } from "./data";
 
 const loadFlow = () => import("./Flow");
@@ -35,8 +43,8 @@ const stageMs = 1750;
 function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const visual = useRef<HTMLDivElement>(null);
-  const nearby = useInView(ref, { once: true, margin: "480px 0px" });
-  const inFrame = useInView(visual, { amount: 0.4 });
+  const nearby = useVisible(ref, "620px 0px", 0, true);
+  const inFrame = useVisible(visual, "0px", 0.4);
   const [index, select] = useState(0);
   const reader = useRef<HTMLDialogElement>(null);
   const [phase, setPhase] = useState<"shelf" | "turning" | "reading">("shelf");
@@ -50,7 +58,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   const [stage, setStage] = useState(0);
   const [playback, setPlayback] = useState<"play" | "pause" | "seek">("play");
   const [take, replay] = useState(0);
-  const running = playback === "play" && !reduce && stage < 3;
+  const running = playback === "play" && live && !failed && stage < 3;
   const project = projects[index];
   const interactive = live && !failed;
   const ready = !interactive || rendered === project.scene;
@@ -59,37 +67,61 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   // Fetch the module on approach. Creating its WebGL context and compiling
   // a model are deliberately outside the cover animation.
   useEffect(() => {
-    if (nearby && interactive) void loadFlow().catch(() => setFailed(true));
+    if (nearby && interactive) {
+      for (const src of [
+        "/shelf/binding.webp",
+        "/shelf/hide.webp",
+        "/shelf/filigree.svg",
+        "/shelf/sigil.svg",
+        "/shelf/paper.webp",
+        "/shelf/quill.webp",
+      ]) {
+        const image = new Image();
+        image.src = src;
+        void image.decode().catch(() => {});
+      }
+      void loadTurn().catch(() => {});
+      void loadFlow().catch(() => setFailed(true));
+    }
   }, [nearby, interactive]);
-
+  const source = useRef<DOMRect | undefined>(undefined);
   useLayoutEffect(() => {
     const dialog = reader.current;
     if (!dialog || !opened) return;
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    const cover = dialog.querySelector<HTMLElement>(".turnLeaf");
-    if (!cover) return;
-    const animations = cover.getAnimations();
-    const spread = dialog.querySelector(".showcase")?.getAnimations() ?? [];
-    const entrance = [...animations, ...spread];
-    // Paint the initial pose before starting the timeline, even on cold opens.
-    entrance.forEach((a) => a.pause());
-    let cancelled = false;
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        entrance.forEach((a) => a.play());
-        Promise.allSettled(animations.map((a) => a.finished)).then(() => {
-          if (cancelled || !dialog.open) return;
-          setStarted(true);
-          setPhase("reading");
-        });
-      });
-    });
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-    };
   }, [opened]);
+  useLayoutEffect(() => {
+    const dialog = reader.current;
+    if (!dialog || phase !== "turning") return;
+    const spread = dialog.querySelector<HTMLElement>(".showcase")!;
+    const layer = dialog.querySelector<HTMLElement>(".turnLeaf");
+    let cancelled = false,
+      stop: (() => void) | undefined;
+    const finish = () => {
+      if (cancelled || !dialog.open) return;
+      setStarted(true);
+      setPhase("reading");
+    };
+    spread.style.opacity = "0";
+    const timer = setTimeout(finish, 1800);
+    const begin = ({ openVolume }: NonNullable<typeof turn>) => {
+      if (cancelled || !dialog.open || !layer) return;
+      clearTimeout(timer);
+      stop = openVolume(layer, spread, source.current, finish);
+    };
+    if (!layer || reduce) queueMicrotask(finish);
+    else if (turn) begin(turn);
+    else void loadTurn().then(begin).catch(finish);
+    window.addEventListener("resize", finish);
+    return () => {
+      clearTimeout(timer);
+      cancelled = true;
+      window.removeEventListener("resize", finish);
+      stop?.();
+      spread.style.opacity = "";
+    };
+  }, [phase, reduce]);
   const guide = guides[project.scene];
   function tryOption(i: number) {
     setChoice(i);
@@ -105,43 +137,45 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     } else setStage((stage + 1) % 4);
   }
   const list = projects;
-  const clock = useRef({ frame: "", remaining: stageMs });
-  const duration = stage === 0 && interactive ? 1050 : stageMs;
+  // Reveal the gilded chapter heading first, then the ink on the page.
+  useLayoutEffect(() => {
+    if (!reading || !interactive) return;
+    const parts = reader.current!.querySelectorAll<HTMLElement>(
+      ".projectCopy > *,.demoControls",
+    );
+    const stop = play(0.66, (t) => {
+      parts.forEach((node, i) => {
+        const amount = ease((t - i * 0.065) / 0.6);
+        node.style.opacity = t === 1 ? "" : String(amount);
+        node.style.translate = t === 1 ? "" : "0 " + (1 - amount) * 10 + "px";
+      });
+    });
+    return () => {
+      stop();
+      parts.forEach((el) => {
+        el.style.translate = el.style.opacity = "";
+      });
+    };
+  }, [reading, interactive, index]);
+  const clock = useRef({ frame: "", fraction: 0 });
+  const progress = useRef<HTMLElement>(null);
+  const duration = stage === 0 ? 1.05 : stageMs / 1000;
   const currentFrame = project.repo + take + "-" + stage;
   useEffect(() => {
     if (clock.current.frame !== currentFrame)
-      clock.current = { frame: currentFrame, remaining: duration };
+      clock.current = { frame: currentFrame, fraction: 0 };
     if (!running || !visible) return;
-    const started = performance.now();
-    const timer = setTimeout(
+    return play(
+      duration,
+      (fraction) => {
+        clock.current.fraction = fraction;
+        if (progress.current)
+          progress.current.style.transform = "scaleX(" + fraction + ")";
+      },
       () => setStage(stage + 1),
-      clock.current.remaining,
+      clock.current.fraction,
     );
-    return () => {
-      clearTimeout(timer);
-      clock.current.remaining = Math.max(
-        0,
-        clock.current.remaining - (performance.now() - started),
-      );
-    };
   }, [stage, visible, running, currentFrame, duration]);
-  // Seeking should finish the transition into the chosen frame. Pause freezes it in place.
-  useEffect(() => {
-    if (playback !== "pause" || reduce) return;
-    const animations =
-      visual.current
-        ?.querySelector(".mini")
-        ?.getAnimations({ subtree: true }) ?? [];
-    const active = animations.filter(
-      (animation) => animation.playState === "running",
-    );
-    active.forEach((animation) => animation.pause());
-    return () => {
-      active.forEach((animation) => {
-        if (animation.playState === "paused") animation.play();
-      });
-    };
-  }, [playback, reduce]);
   const choose = useCallback((next: number) => {
     setChoice(
       projects[(next + projects.length) % projects.length].scene === "search"
@@ -154,34 +188,24 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     replay((t) => t + 1);
     reader.current?.scrollTo({ top: 0, behavior: "instant" });
   }, []);
+  function closeReader() {
+    reader.current?.close();
+    setPhase("shelf");
+  }
   const openBook = useCallback(
     (i: number) => {
       const dialog = reader.current;
       if (!dialog || dialog.open) return;
-      const rect = ref.current
-        ?.querySelectorAll(".book")
-        [i].getBoundingClientRect();
-      if (rect) {
-        dialog.style.setProperty(
-          "--from-x",
-          rect.left +
-            rect.width / 2 -
-            (window.innerWidth <= 900
-              ? Math.max(12, (window.innerWidth - 610) / 2)
-              : window.innerWidth / 2) +
-            "px",
-        );
-        dialog.style.setProperty(
-          "--from-y",
-          rect.top + rect.height / 2 - window.innerHeight / 2 + "px",
-        );
-      }
+      const slot = ref.current?.querySelectorAll<HTMLElement>(".book")[i];
+      const jacket = slot?.querySelector(".jacket")?.getBoundingClientRect();
+      source.current =
+        jacket && jacket.width > 55 ? jacket : slot?.getBoundingClientRect();
       choose(i);
       setRendered(null);
-      setPhase(reduce ? "reading" : "turning");
-      if (reduce) setStarted(true);
+      setPhase(reduce || !interactive ? "reading" : "turning");
+      if (reduce || !interactive) setStarted(true);
     },
-    [choose, reduce],
+    [choose, reduce, interactive],
   );
   // Keep vertical scrolling native. Only capture a finger once the user
   // has moved horizontally, and let the first and last previews resist.
@@ -192,6 +216,22 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     t: number;
     dragging: boolean;
   } | null>(null);
+  const swiping = useRef({
+    matrix: new Matrix4(),
+    shift: 0,
+    tilt: 0,
+    stop: null as (() => void) | null,
+  });
+  useEffect(() => () => swiping.current.stop?.(), []);
+  function pose(surface: HTMLElement, shift: number, tilt: number) {
+    const state = swiping.current;
+    state.shift = shift;
+    state.tilt = tilt;
+    state.matrix.makeRotationY((tilt * Math.PI) / 180).setPosition(shift, 0, 0);
+    surface.style.transform = shift
+      ? "perspective(800px) matrix3d(" + state.matrix.elements.join(",") + ")"
+      : "";
+  }
   function releaseSwipe(e: React.PointerEvent<HTMLDivElement>) {
     const start = gesture.current;
     if (!start || start.pointerId !== e.pointerId) return;
@@ -200,7 +240,11 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
     if (e.type === "lostpointercapture" && e.target !== e.currentTarget) return;
     gesture.current = null;
     const surface = e.currentTarget;
-    surface.style.transform = "";
+    const { shift, tilt } = swiping.current;
+    if (start.dragging && shift)
+      swiping.current.stop = play(0.3, (t) =>
+        pose(surface, shift * (1 - ease(t)), tilt * (1 - ease(t))),
+      );
     delete surface.dataset.drag;
     if (!start.dragging || e.type !== "pointerup") return;
     const distance = e.clientX - start.x;
@@ -250,12 +294,8 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
       const tilt =
         Math.tanh(dx / Math.max(20, e.timeStamp - start.t)) * (edge ? 3 : 8);
       e.currentTarget.dataset.drag = "true";
-      e.currentTarget.style.transform =
-        "perspective(800px) translateX(" +
-        shift +
-        "px) rotateY(" +
-        tilt +
-        "deg)";
+      swiping.current.stop?.();
+      pose(e.currentTarget, shift, tilt);
     },
     onPointerUp: releaseSwipe,
     onPointerCancel: releaseSwipe,
@@ -263,6 +303,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
   };
   return (
     <div ref={ref} className="gallery">
+      <ShelfSky live={live && !opened} heading />
       <div className="galleryBar libraryBar">
         <span>
           <FiMousePointer aria-hidden="true" />
@@ -273,16 +314,24 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
         </span>
         <ProjectFinder {...favorites} onChoose={openBook} />
       </div>
-      <Books open={openBook} saved={favorites.saved} />
+      <Books
+        live={live && !opened}
+        nearby={nearby && interactive}
+        open={openBook}
+        saved={favorites.saved}
+      />
       <dialog
         ref={reader}
         className="reader"
+        data-near={nearby && interactive}
+        inert={!opened}
         aria-labelledby="bookTitle"
+        onCancel={() => setPhase("shelf")}
         onClose={() => {
           if (!reader.current?.open) setPhase("shelf");
         }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) reader.current?.close();
+          if (e.target === e.currentTarget) closeReader();
         }}
         onKeyDown={(e) => {
           if (
@@ -301,18 +350,24 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
           }
         }}
       >
+        {phase === "turning" && (
+          <div className="turnLeaf" aria-hidden="true">
+            <div className="waitingCover">
+              <Cover index={index} />
+            </div>
+          </div>
+        )}
+        {opened && <Constellations live={reading && interactive} />}
         <div className="spread">
           <div className="galleryBar readerBar">
-            <button
-              className="backShelf"
-              onClick={() => reader.current?.close()}
-            >
+            <button className="backShelf" onClick={() => closeReader()}>
               <FiArrowLeft />
               Back to shelf
             </button>
             <span aria-live="polite">
               {volume(index)} / {projects.length}
             </span>
+            <ThemeToggle />
             <SaveProject index={index} {...favorites} />
             <button
               aria-label="Previous project"
@@ -324,7 +379,10 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
               <FiChevronRight />
             </button>
           </div>
-          <article className="showcase">
+          <article className="showcase" data-turning={phase === "turning"}>
+            <span className="ribbon" aria-hidden="true">
+              ✦
+            </span>
             <div className="demoPanel" data-interactive={interactive}>
               <div
                 {...swipe}
@@ -336,34 +394,34 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
                 aria-label={project.title + " example"}
               >
                 {interactive && <BookMark scene={project.scene} />}
-                {interactive ? (
-                  started && (
-                    <Flow
-                      active={reading}
-                      onReady={setRendered}
-                      fail={() => setFailed(true)}
-                      take={take}
-                      scene={project.scene}
-                      step={stage}
-                      choice={choice}
-                      choose={tryOption}
-                      advance={advance}
-                      draw={(step) => {
-                        setStage(step);
-                        setPlayback("seek");
-                      }}
-                      visible={
-                        reading && inFrame && (!ready || playback !== "pause")
-                      }
-                    />
-                  )
-                ) : (
-                  <Preview
-                    key={project.repo + take}
-                    scene={project.scene}
-                    step={stage}
-                  />
-                )}
+                {interactive
+                  ? started && (
+                      <Flow
+                        active={reading}
+                        onReady={setRendered}
+                        fail={() => setFailed(true)}
+                        take={take}
+                        scene={project.scene}
+                        step={stage}
+                        choice={choice}
+                        choose={tryOption}
+                        advance={advance}
+                        draw={(step) => {
+                          setStage(step);
+                          setPlayback("seek");
+                        }}
+                        visible={
+                          reading && inFrame && (!ready || playback !== "pause")
+                        }
+                      />
+                    )
+                  : opened && (
+                      <Preview
+                        key={project.repo + take}
+                        scene={project.scene}
+                        step={stage}
+                      />
+                    )}
                 <div className="sequence">
                   {(interactive
                     ? demoSteps(project.scene, project.stages)
@@ -383,7 +441,11 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
                   ))}
                 </div>
                 {interactive && (
-                  <output className="resultLine" aria-live="polite">
+                  <output
+                    key={currentFrame}
+                    className="resultLine"
+                    aria-live="polite"
+                  >
                     {guide.messages(choice)[stage]}
                   </output>
                 )}
@@ -395,16 +457,16 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
                       setStage(0);
                       setPlayback("play");
                       replay((t) => t + 1);
-                    } else if (reduce) {
+                    } else if (!interactive) {
                       setStage(stage + 1);
                     } else setPlayback(running ? "pause" : "play");
                   }}
                 >
-                  {!reduce && stage < 3 && (
+                  {interactive && stage < 3 && (
                     <i
                       className="stepProgress"
                       key={currentFrame}
-                      style={{ animationDuration: duration + "ms" }}
+                      ref={progress}
                     />
                   )}
                   <span
@@ -423,7 +485,7 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
                     ? "Replay"
                     : running
                       ? "Pause"
-                      : reduce
+                      : !interactive
                         ? "Next step"
                         : stage === 0
                           ? "Play"
@@ -463,27 +525,30 @@ function Gallery({ live, reduce }: { live: boolean; reduce: boolean }) {
               </div>
             </div>
             <div key={project.repo} className="projectCopy">
-              <small>Project {volume(index)}</small>
+              <small>Volume {volume(index)}</small>
               <h3 id="bookTitle">{project.title}</h3>
-              <p>{project.summary}</p>
+              <div className="chapterRule" aria-hidden="true">
+                ✦
+              </div>
+              <p className="synopsis">{project.summary}</p>
               <div className="tags">
                 {project.tags.map((tag) => (
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
-              <p className="demoHelp">
-                {interactive
-                  ? "Try a sample input below the scene or select a step above it. "
-                  : ""}
-                Use ← and → to turn the page.
-              </p>
-              <a href={github + "/" + project.repo}>
-                View on GitHub <FiArrowUpRight />
-              </a>
+              <p className="demoHelp">Use ← and → to turn the page.</p>
+              <div className="projectLinks">
+                <a href={github + "/" + project.repo}>
+                  View on GitHub <FiArrowUpRight />
+                </a>
+                {project.website && (
+                  <a href={project.website}>
+                    Visit website <FiArrowUpRight />
+                  </a>
+                )}
+              </div>
             </div>
           </article>
-
-          {phase === "turning" && <Cover index={index} />}
         </div>
       </dialog>
     </div>

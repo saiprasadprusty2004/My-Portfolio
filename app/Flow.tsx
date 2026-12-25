@@ -1,5 +1,6 @@
 "use client";
-import { Component, useEffect, useRef, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { framePressure, modestDevice } from "./quality";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Group, MathUtils } from "three";
 import type { Scene } from "./projects";
@@ -16,12 +17,14 @@ import {
   Loan,
   Market,
   Tasks,
-  Calendar,
   Sentiment,
   Call,
   Chat,
   Portfolio,
 } from "./AppScenes";
+import { useLightTheme } from "./ThemeToggle";
+import SpellLight from "./SpellLight";
+import { Rivet, Practice, Compiler } from "./DeveloperScenes";
 import { Cube, Comic, Flashcards, Whiteboard } from "./PlayScenes";
 
 type Props = Demo & {
@@ -45,16 +48,29 @@ const worlds = {
   access: Access,
   flashcards: Flashcards,
   call: Call,
-  calendar: Calendar,
+  rivet: Rivet,
+  practice: Practice,
+  llvm: Compiler,
   chat: Chat,
   search: Search,
   portfolio: Portfolio,
 } satisfies Record<Scene, React.ComponentType<Demo>>;
 
+function RenderBudget() {
+  const [overloaded] = useState(framePressure);
+  useFrame(({ viewport, setDpr }, delta) => {
+    if (viewport.dpr > 0.85 && overloaded(delta))
+      setDpr(Math.max(0.85, viewport.dpr * 0.82));
+  });
+  return null;
+}
+
 function Stage({ scene, take, onReady, ...demo }: Props) {
   const root = useRef<Group>(null),
     age = useRef(0);
   const Model = worlds[scene];
+  const light = useLightTheme();
+  const kind = Object.keys(worlds).indexOf(scene) % 3;
   const firstFrame = useRef(0);
   useEffect(
     () => () => {
@@ -71,10 +87,10 @@ function Stage({ scene, take, onReady, ...demo }: Props) {
       firstFrame.current = requestAnimationFrame(() => onReady(scene));
     const delta = Math.min(dt, 0.04);
     age.current += delta;
-    const enter = Math.exp(-age.current * 7);
+    const enter = Math.exp(-age.current * 5.5);
     const still = scene === "whiteboard";
     const size = Math.min(viewport.width / 6.95, viewport.height / 3.56);
-    g.scale.setScalar(size * (1 - 0.19 * enter));
+    g.scale.setScalar(size * (1 - 0.48 * enter));
     g.rotation.x = MathUtils.damp(
       g.rotation.x,
       still ? 0 : -pointer.y * 0.09,
@@ -83,18 +99,32 @@ function Stage({ scene, take, onReady, ...demo }: Props) {
     );
     g.rotation.y = MathUtils.damp(
       g.rotation.y,
-      still ? 0 : pointer.x * 0.2 + Math.sin(age.current * 0.75) * 0.065,
+      still
+        ? 0
+        : pointer.x * 0.2 +
+            Math.sin(age.current * 0.75) * 0.065 +
+            (kind - 1) * enter * 1.35,
       5,
       delta,
     );
-    g.rotation.z = -0.07 * enter;
+    g.rotation.z = (kind === 1 ? 0.28 : -0.19) * enter;
     g.position.y =
       size * (still ? 0 : 0.036 * Math.sin(age.current * 1.26) - enter * 0.23);
   });
   return (
-    <group ref={root}>
-      <Model key={scene === "whiteboard" ? take : scene} {...demo} />
-    </group>
+    <>
+      <SpellLight
+        writing={scene === "rivet"}
+        step={demo.step}
+        take={take}
+        kind={kind}
+        light={light}
+        color={light ? "#884624" : "#ffcf84"}
+      />
+      <group ref={root}>
+        <Model key={scene === "whiteboard" ? take : scene} {...demo} />
+      </group>
+    </>
   );
 }
 
@@ -115,31 +145,33 @@ export default function Flow({
   active,
   ...props
 }: Props & { fail: () => void; active: boolean }) {
+  const modest = modestDevice();
   return (
     <div className="world" aria-hidden="true">
       <Boundary fail={fail}>
         <Canvas
           orthographic
           camera={{ position: [0, 0, 10], zoom: 70, near: 0.1, far: 40 }}
-          dpr={[1, 1.4]}
-          gl={{ antialias: true, alpha: true }}
-          frameloop={props.visible ? "always" : "never"}
+          dpr={Math.min(devicePixelRatio, modest ? 1 : 1.5)}
+          gl={{ antialias: !modest, alpha: true }}
+          frameloop={props.visible ? "always" : active ? "demand" : "never"}
           onCreated={({ gl }) =>
             gl.domElement.addEventListener("webglcontextlost", fail, {
               once: true,
             })
           }
         >
-          <hemisphereLight args={["#f5f4ff", "#9583ff", 1.55]} />
+          <RenderBudget />
+          <hemisphereLight args={["#fff1df", "#b496a7", 1.45]} />
           <directionalLight
             position={[-3, 5, 6]}
             intensity={2.1}
-            color="#edf5ff"
+            color="#fff2d7"
           />
           <directionalLight
             position={[4, 1, -3]}
             intensity={3.6}
-            color="#be9bff"
+            color="#ffdcaa"
           />
           {active && <Stage key={props.scene} {...props} />}
         </Canvas>

@@ -50,13 +50,13 @@
   align-items: center;
   max-width: 64%;
   text-align: left;
-  color: #c6e8ff;
-  font-size: clamp(12px, 3.1cqw, 17px);
+  color: #f2e5ca;
+  font-size: clamp(13px, 3.2cqw, 18px);
   line-height: 1.28;
   font-weight: 600;
 }
 .demoPanel .sequence button {
-  font-size: clamp(10px, 2.47cqw, 14px);
+  font-size: clamp(11px, 2.8cqw, 16px);
   line-height: 1.18;
 }
 .demoControls {
@@ -67,12 +67,12 @@
   align-items: baseline;
   gap: 9px;
   font-size: 15px;
-  color: #e4e2fa;
+  color: var(--ink);
   line-height: 1.52;
   margin: 0;
 }
 .demoControls p span {
-  color: #9cedff;
+  color: var(--accent);
 }
 .variants {
   display: flex;
@@ -86,24 +86,24 @@
   font-weight: 600;
   line-height: 1.2;
   font-size: 14px;
-  border-radius: 13px;
-  border: 1px solid #b8b9ff30;
-  background: #ada7ff09;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--wash);
   padding: 9px 13px;
-  color: #cccced;
+  color: var(--ink);
 }
 .variants button:hover {
-  border-color: #9385ff;
+  border-color: var(--accent);
 }
 .variants button[aria-pressed="true"] {
-  color: #f7f7ff;
-  border-color: #9b91ffb3;
-  background: linear-gradient(115deg, #7774ff47, #9a73fe25);
-  animation: confirm 0.4s ease-out;
+  color: #fff4d5;
+  border-color: #b89c65;
+  background: linear-gradient(115deg, #403059, #523968);
+  box-shadow: inset 0 0 0 3px #2416318c;
 }
 .projectCopy .demoHelp {
   font-size: 14px;
-  color: #b6b3d5;
+  color: var(--faded);
   margin: 18px 0 10px;
 }
 @media (max-width: 740px) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FiHeart, FiSearch, FiX, FiArrowUpRight } from "react-icons/fi";
+import { play } from "./timeline";
 import { projects } from "./projects";
 
 const storageKey = "sp:project-favorites";
@@ -7,8 +8,16 @@ const storageKey = "sp:project-favorites";
 function ClearSaved({ clear }: { clear: () => void }) {
   const [confirm, ask] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      stop.current?.();
+      window.clearTimeout(timer.current);
+    },
+    [],
+  );
   function cancel() {
+    stop.current?.();
     window.clearTimeout(timer.current);
   }
   return (
@@ -16,6 +25,17 @@ function ClearSaved({ clear }: { clear: () => void }) {
       className="clearSaved"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
+        cancel();
+        const el = e.currentTarget;
+        if (document.querySelector(".magic")) {
+          const reset = play(0.8, (t) =>
+            el.style.setProperty("--hold", String(t)),
+          );
+          stop.current = () => {
+            reset();
+            el.style.removeProperty("--hold");
+          };
+        }
         timer.current = window.setTimeout(clear, 800);
       }}
       onPointerLeave={cancel}

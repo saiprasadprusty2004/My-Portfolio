@@ -1,369 +1,320 @@
-import { createKeyWell, glassTrim } from "./key-well";
-import {
-  createDocument,
-  createMaterial,
-  newId,
-  type ChibiDocument,
-  type ChibiMaterial,
-  type ChibiNode,
-  type Vec3,
-} from "@chibi3d/runtime/schema";
+import { woodVertex, woodFragment } from "./maple";
+import * as T from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createKeyWell, caseTrim } from "./key-well";
+import { skills, shortcuts, keyOrder, keyRows, columns } from "./data";
+import keyprints from "./keyprints.json";
+import { createKeyInput, inKeyboardArea, isTypingTarget } from "./input";
+import { onFrame } from "./timeline";
+import { modestDevice, framePressure } from "./quality";
 
-export type KeyboardSkill = {
-  name: string;
-  label: string;
-  shortDescription: string;
-  color: string;
-  keyboardColor?: string;
-  icon: string;
-  shortcut?: string;
-};
+function surface({ positions, faces }: ReturnType<typeof caseTrim>) {
+  const indices: number[] = [];
+  for (const face of faces)
+    for (let i = 2; i < face.length; i++)
+      indices.push(face[0], face[i - 1], face[i]);
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
-export type KeyboardKey = {
-  skill: KeyboardSkill;
-  nodeId: string;
-  motionId: string;
-  materialId: string;
-  pressedStateId: string;
-};
+// The artwork ships in the versioned keyboard chunk. Each cap samples just
+// its own print, independently of the number and arrangement of the keys.
+async function loadPrints() {
+  const loader = new T.TextureLoader();
+  const prints: Record<string, string> = keyprints;
+  return Promise.all(
+    skills.map(async (skill) => {
+      const svg = prints[skill];
+      if (!svg) throw new Error("Missing key print for " + skill);
+      const texture = await loader.loadAsync(
+        "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg),
+      );
+      texture.anisotropy = 4;
+      return texture;
+    }),
+  );
+}
 
-export type KeyboardScene = {
-  document: ChibiDocument;
-  keys: KeyboardKey[];
-  boardId: string;
-  spinId: string;
-  revealId: string;
-  pointerTargets: string[];
-  columns: number;
-};
-
-// Geometry contract of assets/keyboard/keycaps.glb, in key-width units.
-const KIT = {
-  pitch: 1.04468,
-  keyY: 1.21117,
-  keyHeight: 0.7629,
-  logoY: 0.13985,
-  keyTop: 0.13102987408638,
-  cutX: 3.189,
-  cutZ: 2.053,
-  halfW: 3.49,
-  halfD: 2.47,
-};
-
-export const KEYBOARD_MODEL_URL = "/assets/keyboard/keycaps.glb";
-
-export function createKeyboardScene(
-  skills: readonly KeyboardSkill[],
-  columns = 6,
-): KeyboardScene {
-  if (!skills.length || skills.length > 96)
-    throw new RangeError("Choose between 1 and 96 keyboard skills");
-  if (!Number.isInteger(columns) || columns < 1 || columns > 12)
-    throw new RangeError("Keyboard columns must be between 1 and 12");
-  if (new Set(skills.map((s) => s.name)).size !== skills.length)
-    throw new Error("Keyboard skill names must be unique");
-  const cols = Math.min(columns, skills.length);
-  const rows = Math.ceil(skills.length / cols);
-  const doc = createDocument("Portfolio skills");
-  doc.root = [];
-  doc.nodes = {};
-  doc.materials = {};
-  doc.environment = {
-    ...doc.environment,
-    preset: "product",
-    shadows: true,
-    softShadows: true,
-    exposure: 0.84,
-    toneMapping: "linear",
-    ao: false,
-    bloom: false,
-  };
-  doc.camera = {
-    position: [-9, 9.6, 9],
-    target: [0, 0.6, 0],
-    fov: 36,
-    parallax: 0,
-  };
-  doc.editor.grid = false;
-  const assetId = newId("as");
-  doc.assets[assetId] = {
-    id: assetId,
-    kind: "glb",
-    name: "keycaps.glb",
-    hash: "0101f5f6f7ac426e0cca9bdbc1c96a752b06b03d9d24d3553209a44b028f3b8e",
-    size: 204284,
-  };
-
-  const add = (node: ChibiNode, parent?: string) => {
-    doc.nodes[node.id] = node;
-    (parent ? doc.nodes[parent].children : doc.root).push(node.id);
-    return node.id;
-  };
-  const transform = (position: Vec3 = [0, 0, 0], scale: Vec3 = [1, 1, 1]) => ({
-    position,
-    rotation: [0, 0, 0] as Vec3,
-    scale,
+// Dimensions are in the GLB's key-width units.
+export async function keyboard(
+  canvas: HTMLCanvasElement,
+  pick: (i: number) => void,
+  sound: (down: boolean) => void,
+) {
+  const [asset, prints] = await Promise.all([
+    new GLTFLoader().loadAsync("/assets/keyboard/keycaps.glb"),
+    loadPrints(),
+  ]);
+  const cap = (asset.scene.getObjectByName("keycap") as T.Mesh).geometry;
+  const modest = modestDevice();
+  const overloaded = framePressure();
+  let quality = 1;
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: !modest,
   });
-  const group = (
-    name: string,
-    parent?: string,
-    position?: Vec3,
-    scale?: Vec3,
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 50);
+  camera.position.set(-5.4, 9.65, 10.6);
+  camera.lookAt(0, 0, 0);
+  const pivot = new T.Group(),
+    board = new T.Group();
+  board.scale.y = 0.62;
+  board.position.y = -0.42;
+  pivot.add(board);
+  scene.add(pivot);
+  const maple = (
+    tint: number,
+    seed: number,
+    grain: number,
+    print?: T.Texture,
   ) =>
-    add(
-      {
-        id: newId("nd"),
-        name,
-        type: "group",
-        visible: true,
-        transform: transform(position, scale),
-        children: [],
+    new T.ShaderMaterial({
+      side: T.DoubleSide,
+      defines: print ? { PRINTED_KEY: 1 } : {},
+      uniforms: {
+        ...(print && {
+          keyPrint: { value: print },
+          ink: {
+            value: new T.Color(
+              [5, 12, 23].includes(seed) ? 0xfff5dc : 0x26211e,
+            ),
+          },
+        }),
+        base: { value: new T.Color(tint) },
+        offset: { value: seed * 17.17 },
+        weight: { value: grain },
+        press: { value: 0 },
       },
-      parent,
-    );
-  const material = (name: string, patch: Partial<ChibiMaterial>) => {
-    const id = newId("mt");
-    doc.materials[id] = { ...createMaterial(id, name), ...patch };
-    return id;
-  };
-  const model = (
-    name: string,
-    path: string,
-    materialId: string,
-    parent: string,
-    position?: Vec3,
-    scale?: Vec3,
-  ) =>
-    add(
-      {
-        id: newId("nd"),
-        name,
-        type: "model",
-        assetId,
-        path,
-        materialId,
-        visible: true,
-        castShadow: true,
-        receiveShadow: true,
-        children: [],
-        transform: transform(position, scale),
-      },
-      parent,
-    );
-  for (const [name, position, intensity, color] of [
-    ["Softbox", [-4, 8, 3], 2.0, "#ebf3ff"],
-    ["Violet rim", [5, 2, -5], 2.8, "#bc92ff"],
-    ["Ice rim", [-6, 1, -4], 2.5, "#75dfff"],
-  ] as const)
-    add({
-      id: newId("nd"),
-      name,
-      type: "light",
-      visible: true,
-      children: [],
-      transform: transform([...position]),
-      light: { kind: "directional", color, intensity, castShadow: false },
+      vertexShader: woodVertex,
+      fragmentShader: woodFragment,
     });
-
-  const boardId = group("Keyboard placement");
-  doc.nodes[boardId].visible = false;
-  const revealId = group("Keyboard reveal", boardId);
-  const spinId = group("Keyboard rotation", revealId);
-  const innerX = KIT.cutX + ((cols - 6) * KIT.pitch) / 2;
-  const innerZ = KIT.cutZ + ((rows - 4) * KIT.pitch) / 2;
-  const span = innerX + innerZ + KIT.halfW - KIT.cutX + KIT.halfD - KIT.cutZ;
-  const fit = Math.min(1.2, (KIT.halfW + KIT.halfD) / span);
-  // Resting case + keycaps span y=0 through keyY + keyTop. Text and cat are excluded.
-  const keyboardCenterY = (KIT.keyY + KIT.keyTop) / 2;
-  const profile = 0.62;
-  const layout = group(
-    "Keyboard layout",
-    spinId,
-    [0, -keyboardCenterY * fit * profile, 0],
-    [fit, fit * profile, fit],
+  const pitch = 1.04468;
+  const keysWidth = (columns - 1) * pitch + 1;
+  const keysDepth = (keyRows.length - 1) * pitch + 1;
+  const outerX = keysWidth / 2 + 0.3783,
+    outerZ = keysDepth / 2 + 0.403;
+  const well = createKeyWell(outerX, outerZ, keysWidth, keysDepth);
+  board.add(
+    new T.Mesh(surface(well.shell), maple(0xd59a60, 0, 1.1)),
+    new T.Mesh(
+      surface(well.plate),
+      new T.MeshBasicMaterial({ color: 0x2c211d, side: T.DoubleSide }),
+    ),
+    new T.Mesh(
+      surface(caseTrim(outerX - 0.057, outerZ - 0.057, 0.774, 0.282, 0.014)),
+      new T.MeshBasicMaterial({ color: 0x865939, side: T.DoubleSide }),
+    ),
+    new T.Mesh(
+      surface(caseTrim(outerX - 0.005, outerZ - 0.005, 0.12, 0.335, 0.034)),
+      new T.MeshBasicMaterial({ color: 0x76432c, side: T.DoubleSide }),
+    ),
   );
-  const caseMaterial = material("Case", {
-    color: "#7482b2",
-    transparent: true,
-    opacity: 0.34,
-    metalness: 0.1,
-    roughness: 0.15,
-    clearcoat: 1,
-    clearcoatRoughness: 0.13,
-  });
-  const outerX = innerX + KIT.halfW - KIT.cutX;
-  const outerZ = innerZ + KIT.halfD - KIT.cutZ;
-  const well = createKeyWell(
-    outerX,
-    outerZ,
-    (cols - 1) * KIT.pitch + 1,
-    (rows - 1) * KIT.pitch + 1,
-  );
-  const plateMaterial = material("Recessed switch plate", {
-    color: "#10122b",
-    transparent: true,
-    opacity: 0.61,
-    roughness: 0.82,
-  });
-  const polishedEdge = material("Polished perimeter", {
-    color: "#c5eaff",
-    emissive: "#96baff",
-    emissiveIntensity: 0.27,
-    transparent: true,
-    opacity: 0.72,
-    roughness: 0.14,
-  });
-  const lowerEdge = material("Violet undercut", {
-    color: "#8a88ff",
-    emissive: "#8071ff",
-    emissiveIntensity: 0.45,
-    transparent: true,
-    opacity: 0.54,
-  });
-  for (const [name, geometry, materialId, x] of [
-    [
-      "Polished perimeter",
-      glassTrim(outerX - 0.058, outerZ - 0.058, 0.774, 0.282, 0.017),
-      polishedEdge,
-      0,
-    ],
-    [
-      "Violet undercut",
-      glassTrim(outerX - 0.005, outerZ - 0.005, 0.12, 0.335, 0.035),
-      lowerEdge,
-      0,
-    ],
-    ["Case body", well.shell, caseMaterial, 0],
-    ["Recessed switch plate", well.plate, plateMaterial, 0],
-  ] as const) {
-    const position: Vec3 = [x, 0, 0];
-    const scale: Vec3 = [1, 1, 1];
-    add(
-      {
-        id: newId("nd"),
+  // Recessed hardware at the four rounded corners.
+  const screw = new T.CylinderGeometry(0.068, 0.063, 0.018, 16);
+  const slot = new T.BoxGeometry(0.078, 0.012, 0.014);
+  const steel = new T.MeshBasicMaterial({ color: 0x594237 });
+  const slit = new T.MeshBasicMaterial({ color: 0xddbb8e });
+  for (const x of [0.2 - outerX, outerX - 0.2])
+    for (const z of [0.21 - outerZ, outerZ - 0.21]) {
+      const fastener = new T.Mesh(screw, steel);
+      fastener.position.set(x, 0.774, z);
+      const line = new T.Mesh(slot, slit);
+      line.position.y = 0.009;
+      line.rotation.y = x * z * 0.11;
+      fastener.add(line);
+      board.add(fastener);
+    }
+  const accents: Record<number, number> = {
+    0: 0xff5c24,
+    5: 0x363945,
+    6: 0xf5b043,
+    11: 0xff6426,
+    12: 0x373942,
+    14: 0x9abdab,
+    18: 0xadd0ba,
+    22: 0x889bc4,
+    23: 0x343746,
+    24: 0xf5b043,
+    26: 0xadd0ba,
+    27: 0xff6426,
+  };
+  const keys = skills.map((name, i) => {
+    const color =
+      accents[i] ?? [0xf5debb, 0xf6e5c8, 0xe6c398, 0xf4dfbd][(i * 7) % 4];
+    const slot = keyOrder.indexOf(i);
+    const col = slot % columns,
+      row = Math.floor(slot / columns);
+    const mesh = new T.Mesh(
+      cap,
+      maple(color, i, i in accents ? 0.32 : 0.87, prints[i]),
+    );
+    mesh.name = String(i);
+    mesh.position.set(
+      (col - (columns - 1) / 2) * pitch,
+      1.21117,
+      (row - (keyRows.length - 1) / 2) * pitch,
+    );
+    board.add(mesh);
+    return {
+      nodeId: String(i),
+      skill: {
         name,
-        type: "mesh",
-        geometry,
-        materialId,
-        visible: true,
-        castShadow: true,
-        receiveShadow: true,
-        children: [],
-        transform: transform(position, scale),
+        shortcut: (/\d/.test(shortcuts[i]) ? "Digit" : "Key") + shortcuts[i],
       },
-      layout,
+      mesh,
+      pressed: false,
+      depth: 0,
+      hold: 0,
+    };
+  });
+  const input = createKeyInput(keys, columns);
+  const ray = new T.Raycaster(),
+    pointer = new T.Vector2();
+  const targets = keys.map((k) => k.mesh);
+  const progress = () => T.MathUtils.clamp(scrollY / innerHeight, 0, 1.8);
+  let rotation = progress(),
+    visible = true,
+    stop: (() => void) | undefined;
+  function draw(dt: number) {
+    const target = progress();
+    rotation = T.MathUtils.damp(rotation, target, 11, dt);
+    let moving = Math.abs(target - rotation) > 0.0005;
+    const blend = T.MathUtils.clamp((rotation - 0.84) / 0.32, 0, 1);
+    const excess = rotation >= 1.16 ? rotation - 1 : 0.16 * blend * blend;
+    const turn = rotation - excess;
+    pivot.rotation.set(
+      0.035 + 0.37 * turn + 0.375 * excess,
+      -0.075 + 0.21 * turn - 0.7625 * excess,
+      0.04 * (1 - turn),
+    );
+    for (const k of keys) {
+      const dest = k.pressed || k.hold > 0 ? 1 : 0;
+      k.hold = Math.max(0, k.hold - dt);
+      k.depth = T.MathUtils.damp(k.depth, dest, k.pressed ? 53 : 34, dt);
+      if (Math.abs(k.depth - dest) < 0.003) k.depth = dest;
+      else moving = true;
+      if (!k.pressed && dest === 1) moving = true;
+      k.mesh.position.y = 1.21117 - 0.43 * k.depth;
+      k.mesh.material.uniforms.press.value = k.depth;
+    }
+    if (moving && quality > 0.7 && overloaded(dt)) {
+      quality = Math.max(0.7, quality * 0.84);
+      renderer.setPixelRatio(density(canvas.clientWidth, canvas.clientHeight));
+    }
+    renderer.render(scene, camera);
+    if (!moving) {
+      stop?.();
+      stop = undefined;
+    }
+  }
+  function wake() {
+    if (visible && !stop) stop = onFrame(draw);
+  }
+  function density(w: number, h: number) {
+    const native = Math.min(modest ? 2 : 3, Math.max(1.25, devicePixelRatio));
+    const maxPixels = modest ? 640000 : 1350000;
+    return Math.max(
+      1,
+      Math.min(native, Math.sqrt(maxPixels / (w * h))) * quality,
     );
   }
-  const keys = skills.map((skill, index): KeyboardKey => {
-    // separate groups let placement, motion, and presses compose
-    const slot = group(`Slot ${skill.name}`, layout, [
-      ((index % cols) - (cols - 1) / 2) * KIT.pitch,
-      KIT.keyY,
-      (Math.floor(index / cols) - (rows - 1) / 2) * KIT.pitch,
-    ]);
-    const motionId = group(`Motion ${skill.name}`, slot);
-    const capColor = skill.keyboardColor ?? skill.color;
-    const color = /^#[0-9a-f]{3}$/i.test(capColor)
-      ? `#${capColor
-          .slice(1)
-          .split("")
-          .map((c) => c + c)
-          .join("")}`
-      : capColor;
-    const materialId = material(`Key ${skill.name}`, {
-      color,
-      roughness: 0.16,
-      metalness: 0.08,
-      clearcoat: 1,
-      clearcoatRoughness: 0.14,
-      transparent: true,
-      opacity: 0.52,
-    });
-    const nodeId = model(skill.name, "0", materialId, motionId);
-    if (skill.icon) {
-      const iconId = newId("as");
-      doc.assets[iconId] = {
-        id: iconId,
-        kind: "texture",
-        name: skill.icon,
-        hash: `icon-${skill.name}`,
-        size: 0,
-      };
-      const logoMaterial = material(`Logo ${skill.name}`, {
-        color: "#ffffff",
-        roughness: 0.6,
-        transparent: true,
-        maps: { map: iconId, normalMap: null, roughnessMap: null },
-      });
-      add(
-        {
-          id: newId("nd"),
-          name: `Logo ${skill.name}`,
-          type: "mesh",
-          materialId: logoMaterial,
-          geometry: { kind: "plane", params: { width: 0.82, height: 0.82 } },
-          transform: {
-            ...transform([0, KIT.logoY, 0]),
-            rotation: [-Math.PI / 2, 0, 0],
-          },
-          visible: true,
-          castShadow: false,
-          receiveShadow: true,
-          children: [],
-        },
-        nodeId,
-      );
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const span = Math.max(10.1, (7.88 * w) / h);
+    camera.left = -span / 2;
+    camera.right = span / 2;
+    camera.top = (span * h) / w / 2;
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(density(w, h));
+    renderer.setSize(w, h, false);
+    wake();
+  }
+  const resizeObserver = new ResizeObserver(resize);
+  const intersection = new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible) {
+      rotation = progress();
+      wake();
+    } else {
+      stop?.();
+      stop = undefined;
+      input.releaseAll();
     }
-    const pressedStateId = newId("st");
-    doc.states[pressedStateId] = {
-      id: pressedStateId,
-      nodeId,
-      name: "Pressed",
-      overrides: {
-        [nodeId]: { "transform.position": [0, -KIT.keyHeight * 0.6, 0] },
-      },
-    };
-    return { skill, nodeId, motionId, materialId, pressedStateId };
   });
-
-  return {
-    document: doc,
-    keys,
-    boardId,
-    spinId,
-    revealId,
-    pointerTargets: keys.map((k) => k.nodeId),
-    columns: cols,
+  resizeObserver.observe(canvas);
+  intersection.observe(canvas);
+  const unsub = input.subscribe((key, down) => {
+    const i = Number(key.nodeId);
+    keys[i].pressed = down;
+    if (down) keys[i].hold = 0.045;
+    if (down) pick(i);
+    sound(down);
+    wake();
+  });
+  function keydown(e: KeyboardEvent) {
+    if (
+      e.repeat ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      isTypingTarget(e.target) ||
+      !inKeyboardArea()
+    )
+      return;
+    const key = input.shortcuts.get(e.code);
+    if (key) input.press(e.code, key.nodeId);
+  }
+  function keyup(e: KeyboardEvent) {
+    input.release(e.code);
+  }
+  function press(e: PointerEvent) {
+    const box = canvas.getBoundingClientRect();
+    pointer.set(
+      (2 * (e.clientX - box.x)) / box.width - 1,
+      1 - (2 * (e.clientY - box.y)) / box.height,
+    );
+    ray.setFromCamera(pointer, camera);
+    const hit = ray.intersectObjects(targets, false)[0];
+    if (!hit) return;
+    canvas.setPointerCapture(e.pointerId);
+    input.press("pointer:" + e.pointerId, hit.object.name);
+  }
+  function release(e: PointerEvent) {
+    input.release("pointer:" + e.pointerId);
+  }
+  const controller = new AbortController();
+  const options = { signal: controller.signal, passive: true };
+  canvas.addEventListener("pointerdown", press, options);
+  canvas.addEventListener("lostpointercapture", release, options);
+  window.addEventListener("keyup", keyup, options);
+  window.addEventListener("keydown", keydown, options);
+  window.addEventListener("blur", input.releaseAll, options);
+  window.addEventListener("scroll", wake, options);
+  resize();
+  draw(0);
+  return () => {
+    controller.abort();
+    unsub();
+    stop?.();
+    intersection.disconnect();
+    resizeObserver.disconnect();
+    const dispose = (obj: T.Object3D) => {
+      if (obj instanceof T.Mesh) {
+        obj.geometry.dispose();
+        obj.material.dispose();
+      }
+    };
+    scene.traverse(dispose);
+    asset.scene.traverse(dispose);
+    for (const print of prints) print.dispose();
+    renderer.dispose();
   };
 }
-// Combine the rim, softbox reflection and legend in one texture per key.
-// This keeps the glass highlights on the existing mesh without extra draw calls.
-async function capArtwork(path: string) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error("Failed to load keyboard legend");
-  const icon = await response.text();
-  const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-    <defs>
-      <linearGradient id="reflection" x1="0" x2=".55" y1="0" y2="1">
-        <stop stop-color="#defaff" stop-opacity=".24"/>
-        <stop offset=".38" stop-color="#d6ddff" stop-opacity=".10"/>
-        <stop offset=".65" stop-color="#7793ff" stop-opacity="0"/>
-        <stop offset=".82" stop-color="#7793ff" stop-opacity=".025"/>
-        <stop offset="1" stop-color="#baaaff" stop-opacity=".13"/>
-      </linearGradient>
-      <linearGradient id="edge" x2=".25" y2="1">
-        <stop stop-color="#e5ffff" stop-opacity=".78"/>
-        <stop offset=".52" stop-color="#95dcff" stop-opacity=".12"/>
-        <stop offset="1" stop-color="#d0beff" stop-opacity=".46"/>
-      </linearGradient>
-    </defs>
-    <rect x="3" y="3" width="250" height="250" rx="43" fill="url(#reflection)" stroke="url(#edge)" stroke-width="3.5"/>
-    <g transform="translate(62 62) scale(.515625)">${icon}</g>
-  </svg>`;
-  return "data:image/svg+xml," + encodeURIComponent(artwork);
-}
-
-export const resolveKeyboardAsset = async (
-  asset: ChibiDocument["assets"][string],
-): Promise<string> =>
-  asset.name === "keycaps.glb" ? KEYBOARD_MODEL_URL : capArtwork(asset.name);

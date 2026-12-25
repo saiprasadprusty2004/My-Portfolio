@@ -1,3 +1,5 @@
+import Inlay from "./Inlay";
+import { useLightTheme } from "./ThemeToggle";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as T from "three";
@@ -11,15 +13,15 @@ export type Demo = {
   advance: () => void;
   draw: (step: number) => void;
 };
-export const cyan = "#6deaff",
-  purple = "#8b72ff",
-  mint = "#50ffbd",
-  pink = "#ff667f",
-  gold = "#ffc36c",
-  ink = "#171936",
-  paper = "#e2eeff",
-  blue = "#446aff",
-  slate = "#414773";
+export const cyan = "#afdbce",
+  purple = "#653b74",
+  mint = "#83f1ac",
+  pink = "#ff8782",
+  gold = "#ecc17c",
+  ink = "#211c25",
+  paper = "#ffefce",
+  blue = "#295b61",
+  slate = "#493446";
 const zero: Vec = [0, 0, 0];
 export const turn = Math.PI / 2;
 type PoseProps = {
@@ -107,7 +109,7 @@ function Finish({ color = ink, lit }: Shape) {
   return lit ? (
     <meshBasicMaterial color={color} />
   ) : (
-    <meshStandardMaterial color={color} metalness={0.25} roughness={0.33} />
+    <meshStandardMaterial color={color} metalness={0.09} roughness={0.88} />
   );
 }
 export function Box({
@@ -132,7 +134,11 @@ export function Box({
   );
   return (
     <mesh geometry={geometry} position={at} rotation={rot}>
-      <Finish color={color} lit={lit} />
+      {!lit && Math.min(x, y) > 0.3 ? (
+        <Inlay color={color ?? ink} size={size} />
+      ) : (
+        <Finish color={color} lit={lit} />
+      )}
     </mesh>
   );
 }
@@ -159,8 +165,12 @@ export function Disc({
 }: Shape & { radius: number; h?: number }) {
   return (
     <mesh position={at} rotation={rot}>
-      <cylinderGeometry args={[radius, radius, h, 36]} />
-      <Finish color={color} lit={lit} />
+      <cylinderGeometry args={[radius, radius, h, 48]} />
+      {!lit && radius > 0.2 ? (
+        <Inlay color={color ?? ink} size={[radius * 2, radius * 2, h]} disc />
+      ) : (
+        <Finish color={color} lit={lit} />
+      )}
     </mesh>
   );
 }
@@ -180,6 +190,25 @@ export function Ring({
   );
 }
 // Rasterize only when the lettering changes. Signs live on the models, in depth.
+type SignProps = {
+  text: string;
+  at?: Vec;
+  w: number;
+  h?: number;
+  color?: string;
+  rot?: Vec;
+};
+
+// Only lettering floating over the page changes ink. Labels on a model
+// must keep the contrast of the surface they are attached to.
+export function PageLabel({
+  dayInk = "#341c30",
+  ...props
+}: SignProps & { dayInk?: string }) {
+  const light = useLightTheme();
+  return <Sign {...props} color={light ? dayInk : props.color} />;
+}
+
 export function Sign({
   text,
   at = zero,
@@ -187,23 +216,23 @@ export function Sign({
   h = 0.29,
   color = paper,
   rot = zero,
-}: {
-  text: string;
-  at?: Vec;
-  w: number;
-  h?: number;
-  color?: string;
-  rot?: Vec;
-}) {
+}: SignProps) {
   const map = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = Math.ceil((88 * w) / h);
     canvas.height = 88;
     const ctx = canvas.getContext("2d")!;
-    ctx.font = "bold 68px Arial, sans-serif";
+    ctx.font = "bold 68px Georgia, serif";
     ctx.fillStyle = color;
+    if (new T.Color(color).getHSL({ h: 0, s: 0, l: 0 }).l > 0.58) {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#190e1cac";
+      ctx.lineJoin = "round";
+    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    if (ctx.lineWidth === 4)
+      ctx.strokeText(text, canvas.width / 2, 47, canvas.width - 4);
     ctx.fillText(text, canvas.width / 2, 47, canvas.width - 4);
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;

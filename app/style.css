@@ -1,7 +1,7 @@
 @import "tailwindcss";
 :root {
   color-scheme: dark;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   background: #060711;
   color: #f6f7ff;
   font-family: "Manrope Variable", sans-serif;
@@ -61,7 +61,6 @@ nav .active:after {
 a,
 button {
   cursor: pointer;
-  transition: 0.24s;
   gap: 0.65em;
   width: fit-content;
   font-weight: 600;
@@ -69,7 +68,6 @@ button {
 a:hover,
 button:hover {
   color: #ab9cff;
-  transform: translateY(-2px);
 }
 .brand,
 h1,
@@ -120,23 +118,6 @@ small {
 .sky {
   position: relative;
   overflow: clip;
-  background:
-    radial-gradient(ellipse 55% 25% at 82% 20%, #23185277, transparent),
-    linear-gradient(130deg, #060711, #090a1d 60%, #060711);
-}
-.sky:before {
-  content: "";
-  position: absolute;
-  inset: -10%;
-  background: url(/stars.svg);
-  opacity: 0.66;
-  animation: float 25s infinite alternate linear;
-  pointer-events: none;
-}
-@keyframes float {
-  to {
-    transform: translateY(-90px);
-  }
 }
 .journey {
   position: relative;
@@ -161,23 +142,6 @@ small {
   aspect-ratio: 1.15;
   position: relative;
   min-width: 0;
-  animation: enter 1s ease-out;
-}
-.orbit {
-  position: absolute;
-  width: 105%;
-  height: 88%;
-  background:
-    radial-gradient(ellipse 44% 38% at 55% 61%, #754dff54, transparent),
-    radial-gradient(ellipse 38% 36% at 40% 46%, #417bff35, transparent);
-  pointer-events: none;
-  transform: rotate(-17deg);
-}
-@keyframes pulse {
-  to {
-    opacity: 0.45;
-    scale: 0.7;
-  }
 }
 .hint,
 .loading {
@@ -191,7 +155,6 @@ small {
 .loading {
   bottom: 50%;
   left: 38%;
-  animation: pulse 1s infinite alternate;
 }
 kbd {
   border: 1px solid #ffffff38;
@@ -219,15 +182,6 @@ section {
 #Home {
   min-height: 100svh;
   padding: 118px 0 98px;
-}
-.intro {
-  animation: enter 0.9s ease-out;
-}
-@keyframes enter {
-  from {
-    opacity: 0;
-    translate: 0 22px;
-  }
 }
 .status {
   font-size: 13px;
@@ -299,19 +253,20 @@ p {
 }
 .flat {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(var(--columns), 1fr);
   gap: 5px;
   position: absolute;
-  inset: 15% 6%;
+  inset: 20% 6%;
   transform: rotate(-10deg);
-  background: #8899ff1c;
+  background: linear-gradient(90deg, #c38e57, #edc597 36%, #c99360);
+  box-shadow: 0 5px #764b33;
   border: 1px solid #bfcdff73;
   padding: 12px;
   border-radius: 22px;
 }
 .flat button {
   width: 100%;
-  background: #27283c99 center/46% no-repeat;
+  background: #302d35 center/46% no-repeat;
   border: 1px solid #ecf0ff4d;
   box-shadow: inset 0 2px 8px #fff2;
   border-radius: 10px;
@@ -403,9 +358,6 @@ article,
 }
 #Contact .social {
   width: fit-content;
-}
-#Contact .social a {
-  animation: pulse 3s infinite alternate;
 }
 
 @media (max-width: 1000px) {
@@ -506,9 +458,6 @@ article,
     gap: 24px;
     padding: 35px 0;
   }
-  .orbit {
-    height: 110%;
-  }
   .visual {
     aspect-ratio: 1.25;
   }
@@ -519,56 +468,13 @@ article,
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before {
-    animation: none !important;
-    transition: none !important;
     scroll-behavior: auto !important;
   }
-}
-
-.sky:before {
-  animation: none;
 }
 header {
   backdrop-filter: none;
   background: #090a16;
 }
-.boot {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 18px;
-  background: #080916;
-  color: #edeaff;
-}
-.boot b {
-  font-size: 68px;
-  letter-spacing: -0.09em;
-  color: #aa94ff;
-}
-.boot i {
-  width: 180px;
-  height: 3px;
-  background: linear-gradient(90deg, #22263c, #8b72fc, #22263c);
-  background-size: 200% 100%;
-  animation: load 1s linear infinite;
-}
-.boot button {
-  margin: 16px auto;
-  color: #bbb8cd;
-  font-size: 13px;
-}
-.boot span {
-  font-size: 17px;
-}
-@keyframes load {
-  to {
-    background-position: -200% 0;
-  }
-}
-
 .gallery {
   scroll-margin-top: 94px;
 }
@@ -636,7 +542,6 @@ header {
     500 12px/1.3 "Space Grotesk Variable",
     sans-serif;
   color: #b3b2cc;
-  transition: color 0.35s;
   flex: 1;
   min-width: 0;
 }
@@ -646,9 +551,6 @@ header {
   height: 2px;
   margin: 0 0 8px;
   background: #ffffff29;
-  transition:
-    background 0.35s,
-    box-shadow 0.35s;
 }
 .sequence .lit {
   color: #e5f9ff;
@@ -710,54 +612,10 @@ header {
   display: grid;
   place-items: center;
   position: relative;
-  background:
-    radial-gradient(ellipse 44% 51% at 50% 48%, #8154ec42, transparent),
-    radial-gradient(ellipse 26% 36% at 45% 53%, #a745ec28, transparent);
+  background: radial-gradient(ellipse 40% 52% at 46% 50%, #9c5bff18, transparent);
 }
-.rankAura:before,
-.rankAura:after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 24%;
-  height: 1px;
-  background: linear-gradient(to right, transparent, #b598ff91);
-}
-.rankAura:before {
-  left: 4%;
-}
-.rankAura:after {
-  right: 4%;
-  transform: rotate(180deg);
-}
-.dust {
-  position: absolute;
-  width: min(92%, 720px);
-  height: 74%;
-  pointer-events: none;
-}
-.dust i {
-  position: absolute;
-  background: #efdfff;
-  border-radius: 50%;
-  box-shadow:
-    0 0 6px 1px #b687ff,
-    0 0 18px 3px #8153ff88;
-  animation: levitate 4.6s ease-in-out infinite;
-}
-@keyframes levitate {
-  0%,
-  100% {
-    opacity: 0;
-    transform: translate(0, 22px);
-  }
-  42% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 0.2;
-    transform: translate(9px, -25px);
-  }
+.rankSpace[data-live="true"] .rankAura {
+  opacity: var(--arrival, 0);
 }
 .rank {
   display: flex;
@@ -768,7 +626,7 @@ header {
 }
 .rank small {
   font-size: 13px;
-  color: #ddccff;
+  color: var(--muted);
   letter-spacing: 0.19em;
 }
 .rank strong {
@@ -811,6 +669,7 @@ header {
   border: 1px solid #c9a7ff6b;
 }
 .gem:after {
+  scale: var(--glint, 1);
   content: "";
   position: absolute;
   width: 36px;
@@ -829,7 +688,6 @@ header {
     0 50%,
     43% 43%
   );
-  animation: glint 3s ease-in-out infinite;
 }
 .gem i {
   width: 73%;
@@ -848,67 +706,16 @@ header {
   overflow: hidden;
 }
 .gem i:before {
+  transform: translateX(var(--shine, -110%));
   content: "";
   display: block;
   width: 100%;
   height: 100%;
   background: linear-gradient(90deg, transparent, #fff9, transparent);
-  animation: shine 4s infinite;
-}
-@keyframes shine {
-  0%,
-  35% {
-    transform: translateX(-110%);
-  }
-  70%,
-  100% {
-    transform: translateX(110%);
-  }
-}
-@keyframes glint {
-  0%,
-  100% {
-    opacity: 0.4;
-    scale: 0.48;
-    rotate: 0deg;
-  }
-  50% {
-    opacity: 1;
-    scale: 1;
-    rotate: 90deg;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .journey section:not(#Home) > *,
-    .lower section > h2,
-    .stats > div,
-    .timeline,
-    .projectList button,
-    #Contact .social {
-      animation: arrive linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 95%;
-    }
-    @keyframes arrive {
-      from {
-        opacity: 0.1;
-        translate: 0 16px;
-      }
-      to {
-        opacity: 1;
-        translate: 0 0;
-      }
-    }
-  }
 }
 @media (max-width: 1000px) {
   .projectList {
     grid-template-columns: repeat(3, 1fr);
-  }
-  .rankAura:after,
-  .rankAura:before {
-    width: 15%;
   }
   .sequence button {
     font-size: 10px;
@@ -950,46 +757,9 @@ header {
   .rankSpace {
     margin-top: 6px;
   }
-  .rankAura {
-    min-height: 245px;
-    background: radial-gradient(ellipse 50% 49%, #8950ff44, transparent);
-  }
-  .rankAura:before,
-  .rankAura:after {
-    display: none;
-  }
-  .rank {
-    gap: 15px;
-    padding: 12px;
-  }
-  .rank strong {
-    font-size: clamp(30px, 9.6vw, 45px);
-  }
-  .rank small {
-    font-size: 11px;
-  }
-  .gem {
-    width: 52px;
-    height: 52px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rankAura {
-    opacity: 1 !important;
-  }
-  .rank,
-  .dust {
-    transform: none !important;
-    filter: none !important;
-  }
-  .gem {
-    transform: rotate(45deg) !important;
-  }
-  .gem:after {
-    animation: none !important;
-  }
-}
-
-.projectCopy {
-  animation: enter 0.35s ease-out both;
+  .rankAura { min-height: 245px; }
+  .rank { gap: 15px; padding: 12px; }
+  .rank strong { font-size: clamp(30px, 9.6vw, 45px); }
+  .rank small { font-size: 11px; }
+  .gem { width: 52px; height: 52px; }
 }

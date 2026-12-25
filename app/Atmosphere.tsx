@@ -1,109 +1,119 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { startMagic } from "./magic";
+import { pauseAmbient } from "./timeline";
 
-// Only load Three after the capability and motion checks. The keyboard may
-// finish before or after the glass, so neither scene waits on the other forever.
 export default function Atmosphere({
   live,
   ready,
-  loading,
   onSkip,
 }: {
   live: boolean;
   ready: boolean;
-  loading: boolean;
   onSkip: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const controller = useRef<ReturnType<typeof startMagic> | null>(null);
+  const backdrop = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<"loading" | "opening" | "done">("loading");
-  const [available, setAvailable] = useState(false);
+  const armed = useRef(false);
+  const reveal = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (!live || !canvas.current) return;
-    const node = canvas.current;
-    let canceled = false;
-    const finish = () => {
-      if (!canceled) setPhase("done");
+    const node = backdrop.current;
+    if (!live || !node || phase !== "done") return;
+    let closed = false,
+      dispose: (() => void) | undefined;
+    const rest = () => pauseAmbient(125);
+    const lost = () => {
+      delete node.dataset.ready;
+      dispose?.();
+      dispose = undefined;
     };
-    const failed = () => {
-      controller.current?.dispose();
-      controller.current = null;
-      node.hidden = true;
-      finish();
+    node.addEventListener("webglcontextlost", lost);
+    window.addEventListener("scroll", rest, { passive: true });
+    void import("./sky")
+      .then(({ createSky }) => {
+        if (!closed) {
+          dispose = createSky(node);
+          node.dataset.ready = "";
+        }
+      })
+      .catch(lost);
+    return () => {
+      closed = true;
+      window.removeEventListener("scroll", rest);
+      node.removeEventListener("webglcontextlost", lost);
+      dispose?.();
     };
-    node.addEventListener("webglcontextlost", failed);
-    // Only guard the import. An in-progress shatter owns its own clock.
-    const guard = setTimeout(finish, 4800);
+  }, [phase, live]);
+  useEffect(() => {
+    if (!live) return;
+    const node = canvas.current!;
+    let closed = false,
+      dispose: (() => void) | undefined;
+    node.addEventListener("webglcontextlost", onSkip);
     import("./magic")
       .then(({ startMagic }) => {
-        if (canceled) return;
-        clearTimeout(guard);
+        if (closed) return;
         const skip =
-          node.dataset.phase === "done" ||
-          (!!location.hash && location.hash !== "#Home");
-        controller.current = startMagic(node, finish, skip);
-        if (skip) finish();
-        setAvailable(true);
+          !document.documentElement.dataset.pane ||
+          (!!location.hash && location.hash !== "#Home") ||
+          scrollY > innerHeight * 0.5;
+        const finish = () => {
+          delete document.documentElement.dataset.pane;
+          setPhase("done");
+        };
+        const sky = startMagic(node, finish, skip);
+        dispose = sky.dispose;
+        if (skip) {
+          finish();
+          return;
+        }
+        reveal.current = () => {
+          if (closed) return;
+          if (
+            !document.documentElement.dataset.pane ||
+            scrollY > innerHeight * 0.5
+          ) {
+            sky.skip();
+            return;
+          }
+          setPhase("opening");
+          sky.reveal();
+        };
+        if (armed.current) reveal.current();
       })
       .catch(() => {
-        clearTimeout(guard);
-        if (!canceled) failed();
+        if (!closed) onSkip();
       });
     return () => {
-      canceled = true;
-      clearTimeout(guard);
-      node.removeEventListener("webglcontextlost", failed);
-      controller.current?.dispose();
-      controller.current = null;
+      closed = true;
+      node.removeEventListener("webglcontextlost", onSkip);
+      reveal.current = null;
+      dispose?.();
     };
-  }, [live]);
+  }, [live, onSkip]);
   useEffect(() => {
-    if (!available || phase !== "loading") return;
-    // Let the keyboard submit its first draw before breaking the pane.
-    // Slow or unavailable assets have a bounded wait.
-    let frame = 0;
-    function reveal() {
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          controller.current?.reveal();
-          setPhase("opening");
-        });
-      });
-    }
-    const id = setTimeout(reveal, ready ? 80 : 3400);
-    return () => {
-      clearTimeout(id);
-      cancelAnimationFrame(frame);
-    };
-  }, [available, phase, ready]);
-  return (
+    if (!live || armed.current) return;
+    // Give the keyboard a chance to upload without waiting on a slow asset.
+    const timer = setTimeout(
+      () => {
+        armed.current = true;
+        reveal.current?.();
+      },
+      ready ? 0 : 650,
+    );
+    return () => clearTimeout(timer);
+  }, [ready, live]);
+  return live ? (
     <>
-      {live && (
-        <canvas
-          ref={canvas}
-          className="magic"
-          data-phase={phase}
-          aria-hidden="true"
-        />
+      {phase === "done" && (
+        <canvas ref={backdrop} className="ambientSky" aria-hidden="true" />
       )}
-      {(live || loading) && phase !== "done" && (
-        <div
-          className="boot"
-          data-phase={phase}
-          data-available={available}
-          role="status"
-        >
-          <div className="sigil">
-            <b>
-              SP<span>.</span>
-            </b>
-          </div>
-          <span>Loading portfolio</span>
-          <i />
-          <button onClick={onSkip}>Continue in lightweight mode</button>
-        </div>
-      )}
+      <canvas
+        ref={canvas}
+        className="magic"
+        data-phase={phase}
+        aria-hidden="true"
+      />
     </>
-  );
+  ) : null;
 }

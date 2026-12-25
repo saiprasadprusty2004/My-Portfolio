@@ -1,17 +1,19 @@
+import { Emblem } from "./Gilding";
+import { Plate } from "./Illumination";
+import { GoldThread } from "./GoldDust";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import {
   Box,
   Sign,
+  PageLabel,
   Disc,
   Ring,
   Pose,
   Check,
   Ball,
-  Trail,
   turn,
-  cyan,
   purple,
   mint,
   pink,
@@ -26,11 +28,18 @@ import { amounts, targets } from "./guides";
 
 export function Energy({ step, choice, choose }: Demo) {
   return (
-    <group rotation={[0.19, -0.32, 0]}>
+    <group rotation={[0.06, -0.19, 0]}>
+      <Pose
+        at={[step ? 2.51 : -2.58, 1.18, 0]}
+        rot={[0, 0, step ? 0 : -1]}
+        bob={0.055}
+      >
+        <Emblem symbol={step ? "crescent" : "compass"} size={0.82} />
+      </Pose>
       {[0, 1].map((i) => {
         const selected = choice === i,
           alert = selected && step >= 2;
-        const glow = alert ? (i ? mint : gold) : cyan;
+        const glow = alert ? (i ? mint : gold) : "#f6ce83";
         return (
           <Pose
             key={i}
@@ -49,7 +58,16 @@ export function Energy({ step, choice, choose }: Demo) {
               color={i ? slate : "#323866"}
             />
             <Box at={[0, 1, 0]} size={[2.06, 0.14, 1.29]} color={glow} />
-            <Box at={[0.45, 1.18, 0]} size={[0.64, 0.26, 0.68]} color={ink} />
+            <mesh position-y={1.22} rotation-y={Math.PI / 4}>
+              <coneGeometry args={[1.32, 0.45, 4]} />
+              <meshStandardMaterial color={i ? purple : blue} />
+            </mesh>
+            <Emblem
+              symbol={i ? "crescent" : "compass"}
+              at={[0, 1.23, 0.63]}
+              size={0.41}
+            />
+            <Plate design="city" w={1.93} h={1.82} at={[0, -0.041, 0.611]} />
             {Array.from({ length: 4 }, (_, r) => (
               <group key={r} position-y={0.64 - r * 0.4}>
                 {[0, 1, 2, 3].map((c) => (
@@ -139,30 +157,21 @@ export function Support({ step, choice, choose, advance }: Demo) {
         ]}
         tap={advance}
       >
-        <Box size={[1.5, 1.14, 0.87]} r={0.31} color={paper} />
-        <Box
-          size={[1.25, 0.78, 0.25]}
-          r={0.2}
-          at={[0, 0.03, 0.4]}
-          color={ink}
-        />
+        <Disc radius={0.81} color={ink} h={0.19} />
+        <Ring radius={0.82} color={gold} w={0.014} />
+        <Emblem symbol="owl" size={1.52} at={[0, 0, 0.113]} />
         {[-1, 1].map((i) => (
-          <Box
+          <Pose
             key={i}
-            at={[i * 0.26, 0.04, 0.54]}
-            size={[0.11, 0.25, 0.06]}
-            color={step === 3 ? mint : cyan}
-            lit
-          />
+            scale={step === 1 ? 1.28 : 0.76}
+            at={[i * 0.268, 0.168, 0.126]}
+          >
+            <Ball radius={0.07} color={step === 3 ? mint : gold} lit />
+          </Pose>
         ))}
-        <Box at={[0, 0.72, 0]} size={[0.06, 0.38, 0.06]} color={slate} />
-        <Ball
-          at={[0, 0.94, 0]}
-          radius={0.125}
-          color={step > 0 ? mint : purple}
-          lit
-        />
-        <Ring radius={0.63} at={[0, -0.88, 0]} rot={[1.25, 0, 0]} />
+        <Pose scale={step > 0 ? 0.42 : 0.01} at={[0, 1.07, 0]}>
+          <Emblem symbol={choice ? "key" : "letter"} />
+        </Pose>
       </Pose>
       <Pose
         at={[2, 0, 0]}
@@ -182,21 +191,27 @@ export function Support({ step, choice, choose, advance }: Demo) {
             text={choice ? "Reset" : "Approve"}
           />
         )}
-        <Sign
+        <PageLabel
           text={step === 3 ? "Case closed" : "Salesforce"}
           at={[0, -1, 0]}
-          w={1.7}
+          w={1.9}
+          h={0.34}
         />
       </Pose>
-      <Trail
-        points={[
-          [0.55, 0.32, 0],
-          [1, 0.46, 0],
-          [1.54, 0.13, 0],
-        ]}
-        show={step >= 2}
-        color={mint}
-      />
+      {step > 0 && (
+        <GoldThread
+          start={[-1.54, choice ? -0.46 : 0.57, -0.2]}
+          bend={[-1.15, 1.56, -0.2]}
+          end={[0, 0.54, -0.2]}
+        />
+      )}
+      {step >= 2 && (
+        <GoldThread
+          start={[0.55, 0.32, 0.26]}
+          bend={[1.23, 1.48, 0]}
+          end={[1.74, 0.15, -0.24]}
+        />
+      )}
     </group>
   );
 }
@@ -225,15 +240,16 @@ export function Ledger({ step, choice, choose }: Demo) {
                 ).toLocaleString("en-IN")
               }
             />
-            <Box
-              size={[0.45, 0.16, 0.035]}
-              at={[-0.5, -0.44, 0.1]}
-              color={gold}
+            <Emblem
+              symbol={i ? "quill" : "crown"}
+              at={[0, -0.43, 0.11]}
+              size={0.38}
             />
           </Pose>
           <Pose at={[0, -0.99, 0]} scale={sent ? 1 : 0.001}>
-            <Sign
+            <PageLabel
               text={(i ? "+" : "−") + "₹" + value}
+              dayInk={i ? "#094c36" : "#861538"}
               w={1.6}
               h={0.35}
               color={i ? mint : pink}
@@ -241,14 +257,14 @@ export function Ledger({ step, choice, choose }: Demo) {
           </Pose>
         </group>
       ))}
-      <Trail
-        points={[
-          [-2, 0.63, -0.4],
-          [0, 1.25, -0.4],
-          [2, 0.63, -0.4],
-        ]}
-        show={step > 0}
-      />
+      {step > 0 && (
+        <GoldThread
+          start={[-2, 0.68, -0.4]}
+          bend={[0, 1.93, -0.4]}
+          end={[2, 0.68, -0.4]}
+          rate={1.46}
+        />
+      )}
       <Pose
         at={[[0, -0.74, 0.74, 0][step], [0, 0.91, 0.91, 0][step], 0.78]}
         scale={step === 1 || step === 2 ? 0.74 : 1}
@@ -261,10 +277,11 @@ export function Ledger({ step, choice, choose }: Demo) {
         tap={() => choose((choice + 1) % 3)}
       >
         <Disc radius={0.68} color={gold} h={0.2} />
-        <Ring radius={0.55} at={[0, 0, 0.11]} color="#fff1ac" />
+        <Plate design="rosette" w={1.34} at={[0, 0, 0.113]} bronze />
+        <Ring radius={0.405} at={[0, 0, 0.127]} color="#fff1ac" w={0.015} />
         <Sign
           text={"₹" + value}
-          w={1}
+          w={0.8}
           h={0.37}
           at={[0, 0, 0.14]}
           color="#482409"
@@ -297,17 +314,25 @@ export function Cluster({ step, choice, choose }: Demo) {
               rot={[turn, 0, 0]}
               color={color}
             />
+            {selected && (
+              <group ref={scanner} position-y={-1.02}>
+                <Ball radius={0.07} at={[0.87, 0, 0]} color={color} lit />
+                <group rotation-x={-turn}>
+                  <Plate design="rosette" w={2.09} />
+                </group>
+              </group>
+            )}
             {[0, 1, 2, 3].map((j) => (
               <Pose
                 key={j}
                 at={[
                   0,
-                  j * 0.46 - 0.72,
-                  selected && step === 1 ? 0.23 * (j % 2) : 0,
+                  j * (selected && step === 1 ? 0.55 : 0.46) - 0.72,
+                  selected && step === 1 ? 0.32 * (j % 2) : 0,
                 ]}
               >
                 <Box
-                  size={[1.43, 0.405, 1.03]}
+                  size={[1.43, 0.425, 1.03]}
                   color={selected ? slate : ink}
                 />
                 <Disc radius={0.077} color={color} lit at={[-0.46, 0, 0.52]} />
@@ -318,20 +343,26 @@ export function Cluster({ step, choice, choose }: Demo) {
                 />
               </Pose>
             ))}
-            <Sign
+            <PageLabel
               text={"0" + (i + 1)}
-              at={[0, 1.29, 0.14]}
+              dayInk={
+                selected && step === 1
+                  ? "#861538"
+                  : selected && step === 2
+                    ? "#6a340e"
+                    : "#104936"
+              }
+              at={[0, selected && step === 1 ? 1.47 : 1.29, 0.14]}
               color={color}
               h={0.36}
               w={0.7}
             />
-            {selected && (
-              <group ref={scanner}>
-                <Ball radius={0.09} at={[0.87, -1.02, 0]} color={color} lit />
-              </group>
-            )}
             <Pose scale={selected && step === 2 ? 1 : 0.001} at={[0, 0, 0.64]}>
-              <Ring radius={0.53} color={gold} w={0.04} />
+              <Pose rot={[0, 0, step * 1.37]} speed={2}>
+                <Plate design="rosette" w={1.89} at={[0, 0, -0.03]} />
+              </Pose>
+              <Disc radius={0.63} color={ink} />
+              <Emblem symbol="shield" size={1.06} at={[0, 0, 0.08]} />
             </Pose>
           </Pose>
         );
@@ -349,9 +380,15 @@ export function Access({ step, choice, choose, advance }: Demo) {
         tap={() => choose(1 - choice)}
       >
         <Box size={[1.84, 2.4, 0.17]} color={paper} r={0.14} />
-        <Box size={[0.62, 0.1, 0.07]} color={ink} at={[0, 0.94, 0.1]} />
-        <Disc radius={0.33} color={purple} at={[0, 0.41, 0.09]} />
-        <Box size={[0.95, 0.31, 0.13]} at={[0, 0.02, 0.07]} color={purple} />
+        <Plate design="border" w={1.83} h={2.36} at={[0, 0, 0.094]} bronze />
+        <Pose rot={[0, 0, step === 1 ? 0.08 : -0.09]}>
+          <Emblem
+            symbol={choice ? "shield" : "key"}
+              at={[0, 0.34, 0.112]}
+            dark
+              size={1.01}
+          />
+        </Pose>
         <Sign
           w={1.38}
           h={0.32}
@@ -359,45 +396,62 @@ export function Access({ step, choice, choose, advance }: Demo) {
           text={choice ? "Guest" : "Analyst"}
           color={ink}
         />
-        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-          <Box
-            key={i}
-            at={[(i - 4) * 0.145, -0.82, 0.08]}
-            size={[i % 2 ? 0.04 : 0.09, 0.25, 0.06]}
-            color={ink}
-          />
-        ))}
+        <Emblem symbol="leaf" at={[0, -0.78, 0.12]} size={0.39} dark />
       </Pose>
       <Pose at={[1.28, -0.31, 0]} rot={[0, -0.38, 0]} tap={advance}>
         <Pose
           at={[ok ? 0.44 : 0, ok ? 1.05 : 0.71, 0]}
           rot={[0, ok ? 1.45 : 0, 0]}
         >
-          <Ring radius={0.58} w={0.11} arc={Math.PI} color={ok ? mint : cyan} />
+          <Ring radius={0.58} w={0.12} arc={Math.PI} color="#a66129" />
+          <Ring
+            radius={0.595}
+            at={[0, 0, 0.105]}
+            w={0.042}
+            arc={Math.PI}
+            color={ok ? mint : gold}
+          />
           {[-1, 1].map((i) => (
             <Box
               key={i}
               at={[i * 0.58, -0.28, 0]}
               size={[0.2, 0.6, 0.2]}
-              color={cyan}
+              color={gold}
             />
           ))}
         </Pose>
         <Box
           size={[1.88, 1.43, 0.73]}
-          color={ok ? "#269f80" : step === 3 ? pink : purple}
+          color={ok ? "#19674e" : step === 3 ? "#772342" : purple}
           r={0.19}
         />
-        <Disc at={[0, 0.09, 0.38]} radius={0.19} color={ink} />
-        <Box size={[0.14, 0.43, 0.08]} at={[0, -0.1, 0.38]} color={ink} />
+        <Pose rot={[0, 0, ok ? 0.07 : -0.13]}>
+          <Plate design="wings" w={1.84} h={1.29} at={[0, 0, 0.39]} />
+        </Pose>
+        <Disc at={[0, 0, 0.396]} radius={0.448} color={gold} />
+        <Pose rot={[0, 0, ok ? 1.57 : 0]} speed={4}>
+          <Disc at={[0, 0.09, 0.45]} radius={0.16} color={ink} />
+          <Box size={[0.12, 0.34, 0.08]} at={[0, -0.1, 0.45]} color={ink} />
+        </Pose>
       </Pose>
       <Pose
         at={[-1.32, step >= 2 ? -1 : 1, 1]}
         scale={step === 1 || step === 2 ? 1 : 0.001}
         speed={3.7}
       >
-        <Box size={[2.74, 0.045, 0.025]} color={cyan} lit />
+        <GoldThread
+          start={[-1.22, 0, 0]}
+          bend={[0, 0.16, 0]}
+          end={[1.16, 0, 0]}
+        />
       </Pose>
+      {ok && (
+        <GoldThread
+          start={[-1.16, 0.44, 0.54]}
+          bend={[-0.13, 1.87, 0.31]}
+          end={[1.33, 0.02, 0.48]}
+        />
+      )}
     </group>
   );
 }
@@ -440,14 +494,31 @@ export function Search({ step, choice, choose }: Demo) {
           </Pose>
         );
       })}
-      <Pose at={[mid === -1 ? 0 : (mid - 3) * 0.9, 1.05, 0.4]} bob={0.05}>
-        <Sign
-          text={step === 0 ? "Find " + targets[choice] : "▼"}
-          w={1.66}
-          h={0.42}
-          color={cyan}
-        />
+      <Pose at={[mid === -1 ? 0 : (mid - 3) * 0.9, 1.14, 0.4]} bob={0.05}>
+        {step ? (
+          <group>
+            <Pose rot={[0, 0, step * 1.2]} speed={3}>
+              <Plate design="rosette" at={[-0.075, 0.064, 0]} w={1.04} />
+            </Pose>
+            <Disc radius={0.314} at={[-0.075, 0.064, 0.04]} color={blue} />
+            <Emblem symbol="lens" at={[0, 0, 0.113]} size={0.95} />
+          </group>
+        ) : (
+          <PageLabel
+            text={"Find " + targets[choice]}
+            w={1.66}
+            h={0.42}
+            color={gold}
+          />
+        )}
       </Pose>
+      {step > 0 && (
+        <GoldThread
+          start={[0, 1.04, -0.2]}
+          bend={[(mid - 3) * 0.45, 1.76, -0.2]}
+          end={[(mid - 3) * 0.9, 0.42, -0.2]}
+        />
+      )}
     </group>
   );
 }

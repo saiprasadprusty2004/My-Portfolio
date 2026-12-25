@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Metal Mania";
+  src: url("/fonts/metal-mania.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
 /* Books resting on the same ledge share a baseline but have different bindings. */
 .libraryBar {
   margin-bottom: 6px;
@@ -28,316 +34,293 @@
 .libraryBar .finder[data-open="true"] .searchToggle {
   transform: none;
 }
-/* Match each recessed compartment to one row of books. */
+
 .library {
-  --row: clamp(294px, 24.4vw, 354px);
-  --headroom: 72px;
-  --ledge: 37px;
-  --frame: 14px;
-  --depth: 26px;
+  --row: clamp(298px, 24.4vw, 350px);
+  --headroom: 64px;
+  --ledge: 38px;
+  --frame: 22px;
+  --depth: 22px;
+  --sets: 4;
+  --trim: calc(var(--frame) * -1);
+  --grain: url("/shelf/walnut.webp");
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(18, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--sets), 1.09fr 1fr 1.13fr 0.87fr 0.95fr);
   grid-auto-rows: var(--row);
-  column-gap: 4px;
-  row-gap: calc(var(--headroom) + var(--ledge));
   align-items: end;
-  margin: 28px auto 22px;
-  padding: var(--headroom) calc(var(--depth) + 7px) var(--ledge);
+  row-gap: calc(var(--headroom) + var(--ledge));
+  column-gap: 2px;
+  margin: 26px auto;
+  padding: var(--headroom) var(--depth) var(--ledge);
   border: var(--frame) solid transparent;
-  border-radius: 22px;
-  background:
-    linear-gradient(#080c20, #07081a) padding-box,
-    linear-gradient(
-        116deg,
-        #9fbbdf 0%,
-        #323d5e 8%,
-        #151d36 28%,
-        #46517a 54%,
-        #151c36 76%,
-        #666b9c 98%
-      )
-      border-box;
-  box-shadow:
-    0 0 0 1px #a4c9ff40,
-    inset 0 0 0 1px #050819,
-    0 5px 0 #171b33,
-    0 10px 0 -1px #0c0f21,
-    0 24px 42px -12px #000b;
-}
-.library::before {
-  content: "";
-  position: absolute;
-  inset: calc(3px - var(--frame));
-  pointer-events: none;
-  border: 1px solid #cfe3ff38;
-  border-radius: 19px;
 }
 .caseInterior {
+  --bay: calc(var(--row) + var(--headroom) + var(--ledge));
   position: absolute;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  border-radius: 9px;
-  background: #10152e url("/shelf/bay.webp") top center / 100%
-    calc(var(--row) + var(--headroom) + var(--ledge)) repeat-y;
 }
 .library .book {
   position: relative;
   display: block;
   width: 100%;
   height: var(--height);
-  background: none;
-  color: white;
-  padding: 0;
   min-width: 0;
-  perspective: 980px;
+  overflow: visible;
+  padding: 0;
+  background: none;
+  color: #ffe9bc;
+  outline-offset: 3px;
   z-index: 0;
-  transition: z-index 0s 0.38s;
-  transform: none;
-  scale: none;
-  isolation: isolate;
-  outline-offset: 4px;
-  --ice: color-mix(in srgb, var(--binding), white 58%);
 }
-/* The reflection stays on the shelf when the book moves forward. */
-.book::after {
+.book:before {
   content: "";
   position: absolute;
-  inset: 100% 2% auto;
-  height: calc(var(--ledge) * 0.46);
-  background: linear-gradient(var(--binding), transparent);
-  opacity: 0.66;
-  transition: opacity 0.4s;
+  inset: -10% -1px 0;
+}
+.book:after {
+  content: "";
+  position: absolute;
+  inset: 98% -7% -3%;
+  background: radial-gradient(
+    ellipse,
+    #150b06ed,
+    #190c0766 46%,
+    transparent 73%
+  );
   pointer-events: none;
 }
 .binding {
+  display: block;
   position: absolute;
   inset: 0;
-  display: block;
   pointer-events: none;
-  transform-style: preserve-3d;
   transform-origin: left center;
-  transform: translate3d(0, 0, 0) rotateY(0deg) rotateX(0deg);
-  transition: transform 0.42s cubic-bezier(0.22, 0.68, 0.27, 1);
+  z-index: 1;
 }
-.spine,
-.jacket,
-.turnLeaf {
-  --edge: color-mix(in srgb, var(--binding), white 59%);
-  background: color-mix(in srgb, var(--binding) 64%, transparent)
-    url("/shelf/glass.webp") center / 100% 100% no-repeat;
-  border: 1px solid color-mix(in srgb, var(--edge) 58%, transparent);
+/* Keep the shelf's perspective stable. All faces are laid out before
+   pointer entry, so a pass across the spines only changes transforms. */
+.library .book {
+  perspective: 980px;
+  perspective-origin: right center;
+}
+.binding {
+  transform-style: preserve-3d;
+}
+@media (hover: hover) {
+  .library[data-near="true"] .binding {
+    will-change: transform;
+  }
+}
+.library[data-near="true"],
+.reader {
+  --cover-map: url("/shelf/binding.webp");
 }
 .spine {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
+  background:
+    linear-gradient(
+      90deg,
+      #1d0c0970,
+      #341c0a1c 6%,
+      #f5cb783f 10%,
+      transparent 21%,
+      #edb56008 59%,
+      #25140335 86%,
+      #44281377 94%,
+      #dfae6140 97%,
+      #260c049e
+    ),
+    linear-gradient(
+      #e7b77166,
+      #0e050650 2%,
+      #0001 7%,
+      #f9bc6312 15%,
+      transparent 27%,
+      #26110409 79%,
+      #12060445 94%,
+      #ffc16f40 97%,
+      #0b0506bd
+    ),
+    var(--tooled, none) center/100% 100% no-repeat,
+    url("/shelf/hide.webp") var(--offset, center) / 460px 340px,
+    var(--binding);
+  box-shadow:
+    inset 0 2px 2px #ffda9e82,
+    inset 0 -2px 2px #281307ac,
+    1px 1px 3px #24160bc9,
+    -1px 0 1px #3923059c;
+  color: #ffde9d;
+  text-shadow:
+    0 1px 1px #220e02,
+    0 -1px 0 #3a140cb5;
+}
+.spine {
+  --tooled: url("/shelf/tooling-1.svg");
   position: absolute;
   inset: 0;
-  border-radius: 9px 9px 6px 6px;
-  padding: 23px 0 16px;
-  color: #f6f8ff;
-  text-shadow: 0 1px #070a2080;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12% 12% 12% 12% / 1.4% 1.2% 1.6% 1.1%;
 }
-/* Slide a single reflection within the glass. Moving the pointer never
-   changes the gradient or the geometry of the hit target. */
-.spine::after {
+.book:nth-of-type(3n + 2) .spine {
+  --tooled: url("/shelf/tooling-2.svg");
+}
+.book:nth-of-type(3n) .spine {
+  --tooled: url("/shelf/tooling-3.svg");
+}
+.spine:before,
+.spine:after {
   content: "";
   position: absolute;
-  inset: -25% 0;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse 75px 94px at 14% 36%, #fff6, transparent),
-    linear-gradient(155deg, transparent 37%, #fff3 43%, transparent 49%);
-  transform: translateY(-15%);
-  transition:
-    opacity 0.3s,
-    transform 0.55s cubic-bezier(0.22, 0.68, 0.27, 1);
+  inset: 3.4% 0 auto;
+  height: 1.3%;
+  background: linear-gradient(#1b090439, #2c0f0640, #eebb7230);
+  box-shadow:
+    0 -1px 1px #f5c68355,
+    0 1px 1px #20110480;
+}
+.spine:after {
+  inset: auto 0 3.4%;
 }
 .spine > svg {
-  font-size: clamp(20px, 1.9vw, 27px);
-  color: var(--ice);
-  stroke-width: 1.75;
-  flex: none;
+  position: absolute;
+  top: 11.7%;
+  transform: translateY(-50%);
+  width: 43%;
+  height: auto;
+  max-width: 25px;
+  max-height: 8%;
+  stroke-width: 1.48;
 }
 .spine strong {
-  flex: 1;
+  position: absolute;
+  inset: 20.3% 0 21.2%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   writing-mode: vertical-rl;
-  min-height: 0;
   white-space: nowrap;
   font:
-    600 clamp(15px, 1.3vw, 19px)/1 "Space Grotesk Variable",
-    sans-serif;
-  letter-spacing: 0.01em;
-  margin: 20px 0 5px;
+    400 clamp(17px, 1.42vw, 20px)/1 "Metal Mania",
+    Georgia,
+    serif;
+  letter-spacing: 0.043em;
+  color: #fff0ca;
+}
+.spine strong::before,
+.spine strong::after {
+  content: "";
+  background: linear-gradient(transparent, #ffde9d, transparent);
+  width: 1px;
+  flex: 1;
+  min-height: 0;
+  opacity: 0.69;
+}
+.spine strong::before {
+  margin-bottom: 9px;
+}
+.spine strong::after {
+  margin-top: 9px;
 }
 .bookIndex {
+  position: absolute;
+  bottom: 5.6%;
   display: grid;
   place-items: center;
-  width: 64%;
-  height: 33px;
-  flex: none;
-  padding-top: 11px;
-  border-top: 1px solid color-mix(in srgb, var(--ice) 50%, transparent);
-  color: var(--ice);
-  letter-spacing: 0.09em;
-  font: 500 13px/1 monospace;
+  width: 65%;
+  height: 12%;
+  color: #efce8e;
+  letter-spacing: 0.06em;
+  font:
+    400 14px/1 "Metal Mania",
+    Georgia,
+    serif;
 }
 .jacket {
   position: absolute;
-  left: calc(100% - 2px);
+  left: calc(100% - 1px);
   top: 1px;
   height: calc(100% - 2px);
   aspect-ratio: 0.7;
   transform-origin: left;
   transform: rotateY(90deg);
   backface-visibility: hidden;
-  border-radius: 0 8px 8px 0;
-  display: grid;
-  place-items: center;
-  color: var(--ice);
-  background-color: color-mix(in srgb, var(--binding) 42%, #0b1125e8);
+  border-radius: 0 7px 7px 0;
 }
-.jacket:before,
-.turnLeaf:before {
-  content: "";
-  position: absolute;
-  inset: 5%;
-  border: 1px solid #f3fdff70;
-  border-radius: 5px;
+.jacket,
+.coverArt {
+  display: block;
+  background:
+    var(--cover-map, none) center / 100% 100% no-repeat,
+    var(--binding);
+  color: #ffde96;
+  text-shadow:
+    0 1px 1px #210e03,
+    0 2px 3px #210900;
+  container-type: inline-size;
+  overflow: hidden;
   box-shadow:
-    0 0 0 3px #fff1,
-    inset 0 0 40px #e9f2ff14;
-}
-.jacket svg {
-  width: 50%;
-  height: auto;
-  stroke-width: 0.78;
+    inset 3px 0 3px #240c069c,
+    inset 0 0 2px #ffdf9e;
 }
 .pages {
   position: absolute;
   top: 0.8%;
-  left: 5%;
-  width: 90%;
-  height: 65%;
+  left: 6%;
+  width: 88%;
+  height: 68%;
   transform-origin: center top;
   transform: rotateX(-90deg);
-  background: repeating-linear-gradient(#e7e6e0 0 1px, #acabc3 1px 2px);
+  background: repeating-linear-gradient(90deg, #e6cda4 0 1px, #b8996b 1px 2px);
   backface-visibility: hidden;
 }
-/* Keep each slot stationary, including the half-gap to its neighbor.
-   A returning binding stays above the shelf until it has settled. */
-.book::before {
-  content: "";
-  position: absolute;
-  inset: -11% -2px 0;
-}
-.library .book:is(:hover, :focus-visible) {
-  z-index: 2;
-  transition-delay: 0s;
-}
-.book:is(:hover, :focus-visible)::after {
-  opacity: 0.17;
-}
-.book:is(:hover, :focus-visible) .binding {
-  transform: translate3d(-6%, -9%, 92px) rotateY(-19deg) rotateX(-6deg);
-}
-.book:is(:hover, :focus-visible) .spine::after {
-  transform: translateY(7%);
-  opacity: 0.76;
-}
-.book:last-child:is(:hover, :focus-visible) .binding {
-  transform: translate3d(-29%, -9%, 90px) rotateY(-10deg) rotateX(-6deg);
-}
-
 @media (max-width: 1100px) {
   .library {
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    --row: 294px;
-    --headroom: 62px;
-    --depth: 20px;
-    --frame: 12px;
-  }
-  .caseInterior {
-    background-image: url("/shelf/tablet.webp");
-  }
-  .spine strong {
-    font-size: 16px;
-  }
-  .book:nth-of-type(9n):is(:hover, :focus-visible) .binding {
-    transform: translate3d(-20%, -8%, 84px) rotateY(-9deg);
+    --sets: 2;
+    --row: 300px;
+    --frame: 18px;
+    --headroom: 52px;
   }
 }
 @media (max-width: 740px), (hover: none) {
-  .mouseGuide {
-    display: none;
-  }
   .touchGuide {
     display: inline;
   }
+  .mouseGuide {
+    display: none;
+  }
 }
 @media (max-width: 740px) {
-  .book::before {
-    inset: -8% -1px 0;
-  }
   .library {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    --row: 255px;
-    --headroom: 45px;
-    --ledge: 26px;
-    --frame: 8px;
+    --sets: 1;
+    --row: 253px;
+    --ledge: 31px;
+    --headroom: 40px;
+    --frame: 13px;
     --depth: 12px;
-    column-gap: 2px;
-    padding-inline: calc(var(--depth) + 2px);
-    border-radius: 16px;
     margin-top: 16px;
   }
-  .library::before {
-    border-radius: 14px;
+  .bookIndex {
+    font-size: 12px;
   }
   .libraryBar > span {
     font-size: 14px;
   }
-  .caseInterior {
-    background-image: url("/shelf/compact.webp");
-  }
-  .spine {
-    padding: 17px 0 10px;
-    border-radius: 7px 7px 5px 5px;
-  }
-  .spine strong {
-    font-size: 13px;
-    margin-top: 12px;
-    letter-spacing: 0;
-  }
-  .spine > svg {
-    font-size: 19px;
-  }
-  .bookIndex {
-    height: 28px;
-    padding-top: 8px;
-    font-size: 12px;
-  }
-  .book:nth-of-type(n):is(:hover, :focus-visible) .binding {
-    transform: translate3d(-3%, -6%, 50px) rotateY(-10deg);
-  }
 }
-@media (hover: none) {
-  .library .book:nth-of-type(n):hover:not(:focus-visible) .binding {
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .library .book:nth-of-type(n):is(:hover, :focus-visible) .binding {
-    transform: none;
-  }
+html {
+  scrollbar-gutter: stable;
 }
 body:has(.reader[open]) {
   overflow: hidden;
+}
+/* The modal is opaque. Keep shelf geometry for focus and scroll restoration
+   while excluding its textures from the first paint of the opening book. */
+.gallery:has(.reader[open]) .library {
+  visibility: hidden;
 }
 .reader {
   position: fixed;
@@ -354,21 +337,26 @@ body:has(.reader[open]) {
   overscroll-behavior: contain;
   border: none;
   padding: clamp(16px, 3vw, 45px);
-  perspective: 1800px;
 }
 .reader[open] {
   display: flex;
   flex-direction: column;
 }
-.reader::backdrop {
-  background: radial-gradient(ellipse at center, #0a0b23f2, #03040ef7);
+/* Arrange the text while approaching the shelf. Keep the closed dialog
+   hidden and out of the tab order, and avoid painting the interior. */
+.reader[data-near="true"]:not([open]) {
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
 }
 .spread {
   width: min(1280px, 100%);
   margin: auto;
   position: relative;
   isolation: isolate;
-  perspective: 1700px;
+
   flex: none;
 }
 .readerBar {
@@ -391,115 +379,44 @@ body:has(.reader[open]) {
   border-radius: 30px;
   color: #dedaff;
 }
-.spread .showcase {
+.reader .turnLeaf {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.coverArt,
+.leafPaper {
+  border-radius: 3px 14px 14px 3px;
+  pointer-events: none !important;
+  will-change: transform;
+}
+.coverArt {
   position: relative;
-  isolation: isolate;
-  border-radius: 22px;
-  overflow: hidden;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  padding: 0;
+  backface-visibility: hidden;
+}
+.leafPaper {
   background: linear-gradient(
     90deg,
-    #16182b,
-    #12152a 44%,
-    #191c34 48%,
-    #070915 49.9%,
-    #272945 50.1%,
-    #15172a 53%,
-    #111426
+    #90785d,
+    #d8c2a0 3%,
+    #fff1d2 13%,
+    #f1dec1 85%,
+    #d7c3a2
   );
-  border: 1px solid #b8b3fb38;
-  box-shadow:
-    0 3px 0 #474465,
-    0 6px 0 #191a2f,
-    0 8px 0 #595572,
-    0 13px 1px #292540,
-    0 30px 65px #000a;
-  animation: openSpread 0.82s cubic-bezier(0.22, 0.68, 0.25, 1) backwards;
+  border: 1px solid #9a7957;
+  box-shadow: 0 2px 4px #30190852;
 }
-.spread .demoPanel {
-  padding: clamp(20px, 2.1vw, 36px);
-}
-.spread .projectCopy {
-  padding: clamp(30px, 4.1vw, 70px);
-}
-.spread .projectCopy h3 {
-  margin-top: 20px;
-  line-height: 1.06;
-  font-size: clamp(30px, 3.4vw, 56px);
-}
-.spread .projectCopy a {
-  width: fit-content;
-}
-.turnLeaf {
+.leafPaper:after {
+  content: "";
   position: absolute;
-  inset: 63px 0 0 50%;
-  pointer-events: none;
-  transform-origin: 0 50%;
-  border-radius: 3px 22px 22px 3px;
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8%;
-  opacity: 0;
-  color: #f1f6ff;
-  background-color: color-mix(in srgb, var(--binding) 50%, #0c102aec);
-  box-shadow:
-    inset 16px 0 30px #0004,
-    0 0 40px #0007;
-  will-change: transform, opacity;
-  animation: flipCover 0.96s linear both;
-}
-.turnLeaf strong {
-  font:
-    600 clamp(22px, 3vw, 52px)/1.1 "Space Grotesk Variable",
-    sans-serif;
-}
-.turnLeaf svg {
-  width: 32%;
-  height: 32%;
-  stroke-width: 0.78;
-}
-.turnLeaf span {
-  letter-spacing: 0.2em;
-  font-size: 13px;
-}
-/* Matching transform functions interpolate the hinge angle directly. */
-@keyframes flipCover {
-  0% {
-    opacity: 0.5;
-    transform: translate3d(var(--from-x), var(--from-y), 0) scale(0.16, 0.48)
-      rotateY(-61deg);
-    animation-timing-function: cubic-bezier(0.22, 0.68, 0.28, 1);
-  }
-  16% {
-    opacity: 1;
-  }
-  36% {
-    transform: translate3d(0, 0, 0) scale(1, 1) rotateY(-12deg);
-    animation-timing-function: cubic-bezier(0.4, 0.03, 0.21, 1);
-  }
-  74% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) scale(1, 1) rotateY(-179deg);
-  }
-}
-@keyframes openSpread {
-  0%,
-  32% {
-    opacity: 0;
-    transform: scale(0.84, 0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+  inset: 10% 9%;
+  border: 1px solid #70523447;
+  background: repeating-linear-gradient(
+    0deg,
+    #96775515 0 1px,
+    transparent 1px 19px
+  );
 }
 .bookMark {
   display: grid;
@@ -507,21 +424,15 @@ body:has(.reader[open]) {
   color: #bcb9ff;
   font-size: clamp(56px, 16cqw, 88px);
   pointer-events: none;
-  transition: opacity 0.24s;
 }
 .bookMark svg {
   stroke-width: 1;
-  animation: breathe 1.2s ease-in-out infinite alternate;
 }
 .visual[data-ready="true"] .bookMark {
   opacity: 0;
 }
-.visual[data-ready="true"] .bookMark svg {
-  animation: none;
-}
 .visual .world {
   opacity: 0;
-  transition: opacity 0.26s;
 }
 .visual[data-ready="true"] .world {
   opacity: 1;
@@ -532,17 +443,6 @@ body:has(.reader[open]) {
   }
   .spread {
     width: min(610px, 100%);
-  }
-  .spread .showcase {
-    grid-template-columns: minmax(0, 1fr);
-    background: linear-gradient(100deg, #232540, #13162c 7%, #131427);
-  }
-  .spread .demoPanel {
-    padding: 14px;
-  }
-  .spread .projectCopy {
-    padding: 22px 20px;
-    border-top: 1px solid #ffffff16;
   }
   .readerBar {
     position: sticky;
@@ -561,14 +461,344 @@ body:has(.reader[open]) {
     font-size: 12px;
     margin-right: 4px;
   }
-  .turnLeaf {
-    inset: 68px 0 auto;
-    height: min(70vh, 540px);
-    transform-origin: left;
-  }
 }
 @media (max-width: 365px) {
   .readerBar > span {
     display: none;
+  }
+}
+
+/* Inlaid rails and brass corner guards sit on the frame outside the hit targets. */
+.inlay {
+  position: absolute;
+  inset: var(--trim);
+  pointer-events: none;
+  z-index: 0;
+}
+.inlay i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--frame) * 4.45);
+  aspect-ratio: 1;
+  z-index: 1;
+}
+.inlay i:nth-child(even) {
+  left: auto;
+  right: 0;
+  scale: -1 1;
+}
+.inlay i:nth-child(n + 3) {
+  top: auto;
+  bottom: 0;
+  transform: scaleY(-1);
+}
+.jacket .volumeLabel,
+.coverArt > span {
+  position: absolute;
+  top: 79%;
+  left: 0;
+  width: 100%;
+  font:
+    600 clamp(9px, 4.5cqw, 17px)/1.12 "Manrope Variable",
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.jacket strong,
+.coverArt strong {
+  position: absolute;
+  inset: 57.7% 9% 22%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  text-wrap: balance;
+  font:
+    400 clamp(14px, 10.25cqw, 50px)/1.02 "Metal Mania",
+    Georgia,
+    serif;
+  letter-spacing: 0.032em;
+  color: #ffebbf;
+}
+.seal {
+  position: absolute;
+  top: 36.4%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 22%;
+  color: #ffdf9a;
+}
+.seal svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke-width: 1.26;
+}
+.inscription {
+  position: absolute;
+  inset: 17%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font:
+    400 clamp(24px, 3vw, 42px)/1.2 "Metal Mania",
+    Georgia,
+    serif;
+  color: #633f24;
+  background: url("/shelf/filigree.svg") center/100% 100%;
+}
+.inscription:before,
+.inscription:after {
+  content: "✧";
+  font: 28px Georgia;
+  line-height: 2;
+  color: #865329;
+}
+
+#Projects {
+  isolation: isolate;
+}
+#Projects,
+#Projects + #Education {
+  border-top-color: transparent;
+}
+#Projects::before,
+#Projects::after {
+  content: "";
+  position: absolute;
+  inset: -11% max(-16%, calc(50% - 50vw)) -8%;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent),
+    linear-gradient(transparent, #000 29%, #000 73%, transparent);
+  mask-composite: intersect;
+}
+#Projects::before {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 65% 50% at 53% 58%, #39266173, transparent),
+    radial-gradient(ellipse 47% 37% at 85% 43%, #26346945, transparent),
+    radial-gradient(ellipse 49% 55% at 9% 56%, #1b204e65, transparent),
+    url("/stars.svg");
+}
+#Projects::after {
+  background: url("/shelf/backdrop.svg") center/contain no-repeat;
+  z-index: -1;
+}
+.librarySky,
+.shelfSky {
+  --spark: #ffe9ac;
+  color: #d6ccff;
+  position: absolute;
+  pointer-events: none;
+  contain: paint;
+}
+.librarySky {
+  top: 94px;
+  right: 8%;
+  width: 29%;
+  opacity: 0.82;
+}
+.librarySky svg {
+  width: 100%;
+}
+[data-theme="light"] .librarySky {
+  color: #655391;
+  --spark: #a05f15;
+}
+.shelfSky {
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 100%;
+  grid-auto-rows: var(--bay);
+  justify-items: center;
+  opacity: 0.8;
+}
+.shelfSky svg {
+  width: max(100%, 710px);
+  height: var(--headroom);
+}
+.shelfSky svg:nth-child(even) {
+  transform: scaleX(-1);
+}
+@media (min-width: 1101px) {
+  .shelfSky svg:nth-child(n + 2) {
+    display: none;
+  }
+}
+@media (min-width: 741px) {
+  .shelfSky svg:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .librarySky {
+    top: 68px;
+    right: 1%;
+    width: min(42%, 165px);
+  }
+}
+#Projects .library {
+  --row: clamp(295px, 23.6vw, 336px);
+  --headroom: 61px;
+  --ledge: 36px;
+  --frame: 17px;
+  --depth: 19px;
+  margin-top: 24px;
+  border-radius: 9px;
+  background:
+    linear-gradient(96deg, #1c1832bb, #46396041, #181426ad),
+    var(--grain) center/740px 120px,
+    #2c2434;
+  background-blend-mode: normal, luminosity;
+  background-origin: border-box;
+  box-shadow:
+    inset 0 1px 1px #ccc1f494,
+    inset 0 -3px 3px #100e19,
+    0 0 0 1px #82779778,
+    0 4px 0 #14111f,
+    0 18px 45px #02030cd9,
+    0 -6px 55px #6848ee22;
+}
+#Projects .inlay {
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 4px #0d0e1d66,
+    inset 0 0 0 5px #b3a4af46,
+    inset 0 0 0 6px #17121eac;
+}
+#Projects .inlay::before,
+#Projects .inlay::after {
+  background: linear-gradient(
+    90deg,
+    #99859833,
+    #c4b3cc87,
+    #9b8bcf8f,
+    #a99afa9e,
+    #c4b3cc87,
+    #99859833
+  );
+  opacity: 0.8;
+  height: 1px;
+  box-shadow: 0 1px 1px #130c1a;
+  inset: 9px 3% auto;
+}
+#Projects .inlay::after {
+  inset: auto 3% 9px;
+}
+#Projects .inlay i {
+  width: calc(3.3 * var(--frame));
+  filter: drop-shadow(0 1px 1px #0c0912);
+  background-image: url("/shelf/corner.svg");
+}
+#Projects .caseInterior {
+  border-radius: 2px;
+  background:
+    linear-gradient(
+      90deg,
+      #08050fcf,
+      transparent 5%,
+      transparent 95%,
+      #08050fcf
+    ),
+    linear-gradient(
+        #100f20 0,
+        #17182f63 6%,
+        transparent 26%,
+        #0c0717c4 calc(100% - var(--ledge)),
+        #776a9cb0 calc(100% - var(--ledge) + 1px),
+        #292139 calc(100% - 22px),
+        #756389 calc(100% - 20px),
+        #171424 calc(100% - 17px),
+        #282135 calc(100% - 5px),
+        #12101b 100%
+      )
+      top center/100% var(--bay),
+    url("/shelf/sky.svg") top center/max(100%, 930px) var(--bay),
+    radial-gradient(ellipse 51% 28% at 52% 9%, #40376a91, transparent) top
+      center/100% var(--bay),
+    linear-gradient(90deg, #1b1631, #14182d, #211733);
+  box-shadow:
+    inset 0 8px 15px #05040dd9,
+    0 1px 1px #9580ad63;
+}
+#Projects .caseInterior:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.31;
+  background: var(--grain) center/720px 124px;
+  mix-blend-mode: luminosity;
+}
+#Projects .caseInterior:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      #bdabff77,
+      transparent 2px,
+      #8b5ef328 6px,
+      transparent 27px
+    )
+    center top/100% var(--bay);
+}
+#Projects .arcSigil {
+  background: url("/shelf/sigil.svg") center/contain no-repeat;
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--frame) - 3px);
+  translate: -50% 0;
+  width: 245px;
+  height: 47px;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #030313b8);
+}
+@media (max-width: 1100px) {
+  #Projects .library {
+    --row: 300px;
+    --headroom: 53px;
+    --depth: 17px;
+    --frame: 15px;
+  }
+  #Projects .spine strong {
+    font-size: 18px;
+  }
+}
+@media (max-width: 740px) {
+  #Projects .inlay::after {
+    top: auto;
+  }
+  #Projects .library {
+    --row: 255px;
+    --headroom: 43px;
+    --ledge: 31px;
+    --depth: 11px;
+    --frame: 12px;
+    margin-top: 14px;
+  }
+  #Projects .arcSigil {
+    width: 178px;
+    height: 36px;
+  }
+  #Projects .spine strong {
+    font-size: 16px;
+    letter-spacing: 0.012em;
+  }
+  #Projects .inlay::before {
+    top: 6px;
+  }
+  #Projects .inlay::after {
+    bottom: 6px;
+  }
+  #Projects .inlay {
+    box-shadow:
+      inset 0 0 0 2px #0d0e1d66,
+      inset 0 0 0 3px #b3a4af46;
+  }
+  #Projects::after {
+    opacity: 0.6;
   }
 }

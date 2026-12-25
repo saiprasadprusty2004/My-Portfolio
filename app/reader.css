@@ -1,0 +1,632 @@
+/* An illuminated spread, with a common spine and a stack of uneven folios. */
+.reader {
+  --ink: #f0e7d6;
+  --faded: #c5bace;
+  --accent: #f2d294;
+  --rule: #d5b8876b;
+  --wash: #e6cfff0c;
+  --page: #161329;
+  --veil: #161329f5;
+  --halo: #674d8f26;
+  --shade: #06041366;
+  --gold: #ffdfa4;
+  --tint: #d8afff0a;
+  --edge: #675774;
+  --gutter: #080615ea;
+  --highlight: #e3caff16;
+  --cover: #120f22;
+  --headline: "Metal Mania", Georgia, serif;
+  --script: Georgia, "Times New Roman", serif;
+}
+.reader::backdrop {
+  background:
+    url("/stars.svg"),
+    radial-gradient(ellipse at 50% 38%, #312450, #080714 86%);
+}
+.reader .readerBar {
+  font-family: var(--script);
+  color: var(--ink);
+}
+.reader .readerBar > span {
+  font: 400 18px var(--headline);
+  color: var(--accent);
+}
+.readerBar button {
+  color: var(--ink);
+  background: var(--wash);
+  border-color: var(--rule);
+}
+.readerBar button:hover {
+  color: var(--accent);
+  background: var(--wash);
+  border-color: var(--accent);
+}
+.reader .readerBar .backShelf {
+  font-size: 16px;
+  color: var(--ink);
+}
+.readerBar .saveProject[aria-pressed="true"] {
+  color: #e9729a;
+}
+.reader .spread {
+  width: min(1250px, 100%);
+}
+/* A matte stock with a tight fibre, lit across two curved leaves. */
+.spread .showcase {
+  background-color: var(--page);
+  background-image:
+    linear-gradient(
+      90deg,
+      var(--shade),
+      transparent 1.6%,
+      var(--tint) 12%,
+      transparent 34%,
+      var(--shade) 48.5%,
+      var(--gutter) 49.93%,
+      var(--highlight) 50.1%,
+      var(--shade) 50.8%,
+      transparent 63%,
+      var(--tint) 85%,
+      transparent 98.6%,
+      var(--shade)
+    ),
+    linear-gradient(var(--veil), var(--veil)), url("/shelf/paper.webp");
+  background-size:
+    100% 100%,
+    100% 100%,
+    220px 220px;
+}
+.spread .showcase {
+  position: relative;
+  contain: layout style;
+  isolation: isolate;
+  border: 1px solid var(--rule);
+  border-radius: 10px 15px 15px 10px;
+  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  font-family: var(--script);
+  color: var(--ink);
+  box-shadow:
+    0 3px var(--cover),
+    0 5px var(--edge),
+    0 8px var(--edge),
+    0 0 0 5px var(--cover),
+    0 0 0 6px #a87c4f,
+    0 10px 0 4px var(--cover),
+    0 11px 0 5px #8e7350,
+    0 18px 32px #03000a80;
+}
+.showcase:before,
+.showcase:after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  width: calc(50% - 30px);
+  background: url("/shelf/filigree.svg") center/100% 100% no-repeat;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.showcase:after {
+  left: auto;
+  right: 14px;
+}
+.showcase .ribbon {
+  z-index: 1;
+  position: absolute;
+  top: -5px;
+  right: 9%;
+  width: 34px;
+  height: 67px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  color: #ffdfa4;
+  background: linear-gradient(
+    90deg,
+    #39244d,
+    #78518e 12%,
+    #563268 88%,
+    #2c1e41
+  );
+  box-shadow: inset 0 0 0 2px #d3ae776b;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+}
+.spread .demoPanel {
+  align-self: center;
+  position: relative;
+  padding: clamp(37px, 3.3vw, 48px);
+}
+.reader .demoPanel[data-interactive="true"] .visual {
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--halo),
+    transparent 100%
+  );
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.reader .visual:before,
+.reader .demoPanel .visual:after {
+  display: none;
+}
+.reader .demoPanel .visual .world {
+  inset: 14% 0 19%;
+}
+.reader .demoPanel .resultLine {
+  color: var(--ink);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.25;
+}
+.reader .demoPanel .resultLine:before {
+  content: "✧";
+  margin-right: 8px;
+  color: var(--accent);
+}
+.reader .demoPanel[data-interactive="false"] .visual {
+  border: 1px solid #947544;
+  background: #1c172b;
+  box-shadow: inset 0 0 28px #0a041f;
+  color: #fff5da;
+  --faded: #d9cabb;
+  --rule: #d7be9088;
+  --gold: #ffdfa4;
+  --accent: #edc683;
+  border-radius: 3px;
+}
+.reader .visual .mini {
+  font-family: var(--script);
+  filter: sepia(0.62) saturate(0.86);
+}
+.reader .visual .sequence {
+  inset: 3.7% 5% auto;
+  gap: 3px;
+}
+.reader .visual .sequence button {
+  color: var(--faded);
+  font: 400 clamp(13px, 3.4cqw, 19px)/1.2 var(--headline);
+  letter-spacing: 0.045em;
+}
+.reader .visual .sequence button:before {
+  height: 1px;
+  margin-bottom: 9px;
+  background: var(--rule);
+}
+.reader .visual .sequence button.lit:before {
+  background: var(--accent);
+  box-shadow: none;
+}
+.reader .visual .sequence button:is(:hover, [aria-pressed="true"]) {
+  color: var(--gold);
+}
+.reader .visual .sequence button[aria-pressed="true"]:after {
+  content: "✦";
+  inset: -10px 0 auto;
+  color: var(--gold);
+  text-shadow: 0 0 8px #ffd582;
+  font: 16px/1 var(--script);
+}
+.reader .visual .playDemo {
+  background: var(--wash);
+  color: var(--gold);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: none;
+}
+.reader .stepProgress {
+  border-color: #c7a268;
+  background: linear-gradient(90deg, #ccab6112, #f4cb775c);
+}
+.reader .playDemo:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.reader .demoControls p {
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.36;
+}
+.reader .demoControls {
+  padding: 13px 5% 0;
+}
+.reader .variants button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #503462, #30213c);
+  color: #fff4d8;
+  border-color: #b6936e;
+  box-shadow: inset 0 0 0 2px #301f43;
+}
+.reader .variants button {
+  font-size: 16px;
+  min-width: 0;
+  line-height: 1.15;
+  border-radius: 3px;
+}
+.reader .projectCopy {
+  align-self: center;
+  position: relative;
+  text-align: center;
+  min-width: 0;
+  padding: 74px clamp(52px, 5.2vw, 90px) 60px;
+}
+.spread .projectCopy small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  font: 400 16px/1.2 var(--headline);
+  color: var(--accent);
+  letter-spacing: 0.18em;
+}
+.reader .projectCopy small:before,
+.reader .projectCopy small:after {
+  content: "✧";
+  font: 18px/1 var(--script);
+}
+.reader .projectCopy h3 {
+  font: 400 clamp(38px, 4.6vw, 68px)/1.05 var(--headline);
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  text-shadow:
+    0 2px 1px #08041591,
+    0 0 26px #ecc37125;
+  margin: 16px 0 12px;
+  overflow-wrap: anywhere;
+}
+.chapterRule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 21px;
+}
+.chapterRule:before,
+.chapterRule:after {
+  content: "";
+  height: 1px;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.chapterRule:after {
+  scale: -1 1;
+}
+.reader .synopsis {
+  margin: 18px auto 22px;
+  max-width: 40ch;
+  line-height: 1.58;
+  color: var(--ink);
+  font-size: clamp(17px, 1.36vw, 20px);
+  text-wrap: wrap;
+}
+.reader .projectCopy .tags {
+  justify-content: center;
+  margin: 16px 0 23px;
+  gap: 5px 13px;
+}
+.reader .tags span {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: italic 16px/1.35 var(--script);
+  color: var(--accent);
+}
+.reader .tags span + span:before {
+  content: "✧";
+  font: 13px var(--script);
+  margin-right: 13px;
+}
+.reader .demoHelp {
+  margin: 16px 0;
+  font-style: italic;
+}
+.reader .projectLinks {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.projectLinks a {
+  font: 600 16px var(--script);
+  background: var(--wash);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  padding: 10px 17px;
+  border-radius: 5px;
+}
+.projectLinks a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.reader .turnLeaf {
+  will-change: opacity;
+}
+/* Keep a real cover in view while the Three.js renderer is loading. */
+.waitingCover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.waitingCover .coverArt {
+  width: min(76vw, 48vh);
+  aspect-ratio: .72;
+}
+.waitingCover:not(:only-child) {
+  display: none;
+}
+.reader .leafPaper {
+  box-shadow: none;
+  background:
+    linear-gradient(
+      90deg,
+      var(--gutter),
+      transparent 8%,
+      var(--tint) 70%,
+      transparent 94%,
+      var(--shade)
+    ),
+    var(--page);
+}
+.reader .leafPaper:after {
+  inset: 4%;
+  background: url("/shelf/filigree.svg") center/100% 100%;
+  border: 0;
+  opacity: 0.45;
+}
+.reader .titlePage {
+  box-shadow: 0 0 0 6px var(--binding), 0 8px 12px #0006;
+}
+.turnLeaf .leafPaper:not(.titlePage) {
+  background: var(--page);
+}
+.turnLeaf .leafPaper:not(.titlePage):after {
+  border: 1px solid var(--rule);
+  background: url("/shelf/sigil.svg") center / 44% auto no-repeat;
+  opacity:.64;
+}
+.reader .inscription {
+  color: var(--accent);
+  background: none;
+}
+.reader .inscription:before,
+.reader .inscription:after {
+  color: var(--accent);
+}
+[data-theme="light"] .reader {
+  --ink: #2c182d;
+  --faded: #483043;
+  --accent: #683017;
+  --rule: #6942229c;
+  --wash: #fffded42;
+  --page: #fff4dc;
+  --veil: #fff4dcf3;
+  --halo: #d8b86b46;
+  --shade: #5526173d;
+  --gold: #6c310e;
+  --tint: #fffef4a1;
+  --edge: #bf9a66;
+  --gutter: #4a281db8;
+  --highlight: #ffffff9c;
+  --cover: #452c43;
+}
+[data-theme="light"] .reader .saveProject[aria-pressed="true"] {
+  color: #992348;
+}
+[data-theme="light"] .reader .demoPanel[data-interactive="true"] .sequence button[aria-pressed="true"]:after {
+  text-shadow: none;
+}
+[data-theme="light"] .reader::backdrop {
+  background: radial-gradient(ellipse at center, #f7ecdc, #fffefa 80%);
+}
+[data-theme="light"] .reader .showcase:before,
+[data-theme="light"] .reader .showcase:after,
+[data-theme="light"] .reader .leafPaper:after {
+  filter: brightness(0.65) sepia(0.68);
+  opacity: 0.82;
+}
+[data-theme="light"] .reader .projectCopy small {
+  color: var(--accent);
+}
+[data-theme="light"] .projectCopy h3 {
+  text-shadow: 0 1px 0 #fff6d5;
+}
+[data-theme="light"] .projectLinks a:hover {
+  background: #fff9de7d;
+}
+@media (max-width: 900px) {
+  .reader .spread {
+    width: min(610px, 100%);
+  }
+  .reader .readerBar {
+    background: #100e21fa;
+    gap: 5px;
+    z-index: 6;
+    border-radius: 5px;
+  }
+  [data-theme="light"] .reader .readerBar {
+    background: #e6dff6;
+  }
+  .reader .showcase {
+    grid-template-columns: 100%;
+    padding: 39px 0 42px;
+    background-image:
+      linear-gradient(
+        90deg,
+        var(--shade),
+        transparent 6%,
+        transparent 92%,
+        var(--shade)
+      ),
+      linear-gradient(var(--veil), var(--veil)), url("/shelf/paper.webp");
+  }
+  .reader .demoPanel .visual .world {
+    inset: 16% 0 22%;
+  }
+  .reader .demoPanel .resultLine:before {
+    display: none;
+  }
+  .reader .showcase:before {
+    inset: 9px;
+    width: auto;
+    background-size: 100% 100%;
+  }
+  .reader .showcase:after {
+    display: none;
+  }
+  .reader .ribbon {
+    width: 22px;
+    height: 44px;
+  }
+  .reader .demoPanel {
+    padding: 14px 26px 0;
+    grid-row: 4;
+  }
+  .reader .projectCopy {
+    display: contents;
+  }
+  .reader .projectCopy small {
+    grid-row: 1;
+    font-size: 13px;
+  }
+  .reader .projectCopy h3 {
+    grid-row: 2;
+    font-size: clamp(29px, 7.5vw, 44px);
+    margin: 10px 8% 0;
+  }
+  .reader .chapterRule {
+    grid-row: 3;
+    font-size: 16px;
+  }
+  .reader .synopsis {
+    padding: 0 29px;
+    margin-bottom: 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .reader .projectCopy .tags {
+    padding: 0 26px;
+    margin: 15px 0;
+  }
+  .reader .tags span {
+    font-size: 14px;
+  }
+  .reader .projectLinks {
+    padding: 0 24px 13px;
+    gap: 6px;
+  }
+  .reader .projectLinks a {
+    font-size: 14px;
+    padding: 8px;
+  }
+  .reader .demoControls p {
+    font-size: 15px;
+  }
+  .reader .demoControls {
+    padding-inline: 4px;
+  }
+  .reader .variants button {
+    font-size: 15px;
+  }
+  .reader .sequence button {
+    overflow-wrap: anywhere;
+  }
+  .reader .readerBar .backShelf {
+    font-size: 14px;
+  }
+  .reader .readerBar > span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 422px) {
+  .readerBar > span {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .reader .readerBar {
+    gap: 3px;
+  }
+  .reader .readerBar .backShelf {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .reader .readerBar .backShelf svg {
+    display: none;
+  }
+  .reader .demoPanel {
+    padding-inline: 18px;
+  }
+  .reader .visual .sequence button {
+    font-size: 10px;
+  }
+  .reader .visual .playDemo {
+    min-width: 65px;
+    gap: 3px;
+  }
+  .reader .readerBar button:not(.backShelf) {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.sealSpark {
+ pointer-events:none!important;will-change:transform;width:2px;height:2px;border-radius:50%;
+ background:#ffdfa1;box-shadow:4px 9px #fbd680,-7px 15px #ffc766,8px -11px #ffdf89a3,23px -25px #f5af4e85,-32px 14px #f5d88b65,1px -3px #ffe48a91, 22px 4px #ffbb5eaa;
+}
+.showcase[data-turning="true"] {
+  will-change: opacity;
+}
+.showcase[data-turning="true"] :is(.projectCopy > *, .demoControls) {
+  opacity: 0;
+}
+
+.readerStars {
+  display: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: #af772c;
+  pointer-events: none;
+}
+[data-theme="light"] .readerStars {
+  display: block;
+  background: url("/stars.svg") center / 690px 690px;
+}
+.readerStars i,
+.readerStars b {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.readerStars b {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0.68;
+}
+.readerStars i {
+  background:#edb157;width:5px;height:5px; box-shadow:0 0 8px #e39724;
+}
+.reader .spread {
+  z-index: 1;
+}
+@media (max-width: 900px) {
+  .readerStars {
+    opacity: 0.62;
+  }
+  .reader .showcase:before {
+    mask-image: linear-gradient(black 65%, #0009 89%, black);
+  }
+  .reader .projectLinks {
+    padding-inline: 38px;
+  }
+  .reader .visual .sequence button {
+    font-size: clamp(11px, 3.7cqw, 17px);
+  }
+}

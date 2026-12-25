@@ -1,11 +1,14 @@
-import { useMemo, useRef, useState } from "react";
+import { Emblem } from "./Gilding";
+import { Plate } from "./Illumination";
+import { GoldThread } from "./GoldDust";
+import { useRef, useState } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
 import { Vector3 } from "three";
 import {
   Box,
   Sign,
+  PageLabel,
   Ball,
-  Ring,
   Disc,
   Pose,
   Trail,
@@ -26,6 +29,16 @@ import { cards } from "./guides";
 export function Cube({ step, choice, choose }: Demo) {
   return (
     <group rotation={[0.43, -0.61, 0.03]} scale={0.85}>
+      {step > 0 && step < 3 && (
+        <group position-y={(1 - choice) * 0.78}>
+          <GoldThread
+            start={[-1.47, 0, -0.32]}
+            bend={[0, 0.03, 3.65]}
+            end={[1.49, 0, -0.46]}
+            rate={step === 1 ? 1.33 : -1.33}
+          />
+        </group>
+      )}
       {[0, 1, 2].map((row) => (
         <Pose
           key={row}
@@ -37,7 +50,25 @@ export function Cube({ step, choice, choose }: Demo) {
           {[-1, 0, 1].flatMap((x) =>
             [-1, 0, 1].map((z) => (
               <group key={x + ":" + z} position={[x * 0.78, 0, z * 0.78]}>
-                <Box size={[0.766, 0.766, 0.766]} color="#0a0d21" />
+                <Box size={[0.766, 0.766, 0.766]} color="#27182a" />
+                {z === 1 && (
+                  <Emblem size={0.51} at={[0, 0, 0.417]} symbol="star" />
+                )}
+                {x === 1 && (
+                  <group rotation-y={turn}>
+                    <Emblem
+                      size={0.51}
+                      at={[0, 0, 0.417]}
+                      symbol="crescent"
+                      dark
+                    />
+                  </group>
+                )}
+                {row === 0 && (
+                  <group rotation-x={-turn}>
+                    <Emblem size={0.51} at={[0, 0, 0.417]} symbol="leaf" dark />
+                  </group>
+                )}
                 {z === 1 && (
                   <Box
                     size={[0.67, 0.67, 0.035]}
@@ -55,12 +86,15 @@ export function Cube({ step, choice, choose }: Demo) {
                   />
                 )}
                 {x === -1 && (
-                  <Box
-                    size={[0.035, 0.67, 0.67]}
-                    at={[-0.39, 0, 0]}
-                    color={pink}
-                    lit
-                  />
+                  <group rotation-y={-turn}>
+                    <Box
+                      size={[0.67, 0.67, 0.035]}
+                      at={[0, 0, 0.39]}
+                      color="#9a344f"
+                      lit
+                    />
+                    <Emblem size={0.51} at={[0, 0, 0.417]} symbol="crown" />
+                  </group>
                 )}
                 {z === -1 && (
                   <Box
@@ -116,16 +150,32 @@ export function Flashcards({ step, choice, advance }: Demo) {
         />
         {[0, 1].map((side) => (
           <group key={side} rotation-y={side * Math.PI}>
+            <Plate
+              design="border"
+              w={4.47}
+              h={2.39}
+              at={[0, 0, 0.068]}
+              bronze
+            />
+            <Pose at={[1.15, 0.57, 0.08]} rot={[0, 0, (step + side) * 0.83]}>
+              <Plate design="rosette" w={0.38} bronze />
+            </Pose>
+            <Emblem
+              dark
+              size={0.42}
+              at={[-1.15, 0.57, 0.08]}
+              symbol={side ? "key" : "compass"}
+            />
             <Sign
               text={side ? "ANSWER" : "QUESTION"}
               w={2.3}
               h={0.28}
-              color="#564bb2"
-              at={[0, 0.73, 0.07]}
+              color="#74361c"
+              at={[0, 0.57, 0.07]}
             />
             <Sign
               text={active[side]}
-              w={4.15}
+              w={3.94}
               h={side ? 0.46 : 0.78}
               color={ink}
               at={[0, 0.02, 0.07]}
@@ -137,7 +187,7 @@ export function Flashcards({ step, choice, advance }: Demo) {
               w={2.82}
               h={0.29}
               color={slate}
-              at={[0, -0.79, 0.07]}
+              at={[0, -0.61, 0.07]}
             />
           </group>
         ))}
@@ -171,6 +221,7 @@ export function Comic({ step, choice, choose }: Demo) {
             rot={[step > i ? 0 : -turn, 0, 0]}
             speed={4.6}
           >
+            <Plate design="hills" w={1.73} h={2.32} at={[0, 0, 0.01]} />
             <Ball
               radius={0.31}
               color={choice && i === 2 ? paper : gold}
@@ -178,7 +229,7 @@ export function Comic({ step, choice, choose }: Demo) {
               lit
             />
             {!choice && i === 2 && (
-              <Ball radius={0.19} color={mint} at={[-0.38, 0.65, 0.06]} lit />
+              <Emblem symbol="crescent" size={0.55} at={[-0.38, 0.65, 0.075]} />
             )}
             <Box
               size={[1.8, 0.18, 0.74]}
@@ -213,13 +264,14 @@ export function Comic({ step, choice, choose }: Demo) {
                 />
                 <Ball radius={0.087} at={[-0.16, 0.66, 0]} color={pink} lit />
                 {[-1, 1].map((j) => (
-                  <Disc
+                  <Pose
                     key={j}
-                    radius={0.2}
                     at={[j * 0.31, -0.25, 0.19]}
-                    h={0.22}
-                    color={ink}
-                  />
+                    rot={[0, 0, -step * 1.83]}
+                  >
+                    <Disc radius={0.2} h={0.22} color={ink} />
+                    <Emblem symbol="compass" at={[0, 0, 0.12]} size={0.35} />
+                  </Pose>
                 ))}
               </group>
             )}
@@ -235,35 +287,10 @@ export function Comic({ step, choice, choose }: Demo) {
     </group>
   );
 }
-const mountain: Vec[] = [
-  [-1, -0.64, 0],
-  [-0.6, 0.26, 0],
-  [-0.35, 0.01, 0],
-  [0.15, 0.72, 0],
-  [1, -0.64, 0],
-  [-1, -0.64, 0],
-];
-const heart: Vec[] = Array.from({ length: 40 }, (_, i) => {
-  const a = (i * 2 * Math.PI) / 39;
-  return [
-    Math.sin(a) ** 3 * 0.86,
-    (13 * Math.cos(a) -
-      5 * Math.cos(a * 2) -
-      2 * Math.cos(a * 3) -
-      Math.cos(a * 4)) *
-      0.052,
-    0,
-  ];
-});
 export function Whiteboard({ step, choice, draw }: Demo) {
   const [stroke, setStroke] = useState<Vec[]>([]);
   const pen = useRef<number | null>(null);
-  const shape = choice ? heart : mountain;
   const drawing = stroke.length > 1;
-  const line = useMemo(
-    () => (drawing ? stroke : shape),
-    [drawing, stroke, shape],
-  );
   function point(e: ThreeEvent<PointerEvent>): Vec {
     const local = e.object.worldToLocal(new Vector3().copy(e.point));
     return [
@@ -288,16 +315,28 @@ export function Whiteboard({ step, choice, draw }: Demo) {
         >
           <Box size={[2.75, 2.16, 0.19]} color={slate} />
           <Box size={[2.58, 2, 0.11]} color={paper} at={[0, 0, 0.09]} />
+          <Plate design="border" w={2.57} h={1.99} at={[0, 0, 0.15]} bronze />
           <group position-z={0.18}>
-            <Trail
-              points={line}
-              color={choice ? "#da3669" : "#5143d7"}
-              width={0.039}
-              duration={drawing ? 0.05 : 1.16}
-              show={step >= (i && !drawing ? 3 : 1)}
-            />
+            {drawing ? (
+              <Trail
+                points={stroke}
+                color={choice ? "#a42f47" : "#513065"}
+                width={0.039}
+                duration={0.05}
+                show={step >= 1}
+              />
+            ) : (
+              step >= (i ? 3 : 1) && (
+                <Plate
+                  design={choice ? "heart" : "mountain"}
+                  w={choice ? 1.72 : 2.03}
+                  h={1.8}
+                  reveal
+                />
+              )
+            )}
           </group>
-          <Sign
+          <PageLabel
             text={i ? "Mugu" : "Sai"}
             w={1.54}
             h={0.33}
@@ -336,12 +375,21 @@ export function Whiteboard({ step, choice, draw }: Demo) {
           )}
         </group>
       ))}
+      {step >= 2 && (
+        <GoldThread
+          start={[-1.83, 1.02, -0.09]}
+          bend={[0, 1.98, -0.09]}
+          end={[1.83, 1.02, -0.09]}
+        />
+      )}
       <Pose
         at={[0, 0, 0.26]}
         scale={step >= 2 || (drawing && step === 1) ? 1 : 0.001}
         bob={0.07}
       >
-        <Sign text="→" w={0.62} h={0.67} color={mint} />
+        <Pose rot={[0, 0, step === 2 ? -1.57 : -0.69]}>
+          <Emblem symbol="nib" size={0.8} />
+        </Pose>
       </Pose>
     </group>
   );

@@ -72,7 +72,12 @@ export function makeGlass(aspect: number, rand: () => number) {
     depthTest: false,
     side: T.DoubleSide,
     forceSinglePass: true,
-    uniforms: { time: { value: 0 } },
+    uniforms: {
+      time: { value: 0 },
+      day: {
+        value: document.documentElement.dataset.theme === "light" ? 1 : 0,
+      },
+    },
     vertexShader: `
  uniform float time;
  attribute vec3 pivot,spin;
@@ -105,7 +110,7 @@ export function makeGlass(aspect: number, rand: () => number) {
  gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
  }`,
     fragmentShader: `
- uniform float time;
+ uniform float time,day;
  varying float rim,shine,open,seed;
  varying vec3 surface;
  varying vec2 original;
@@ -120,11 +125,17 @@ export function makeGlass(aspect: number, rand: () => number) {
  float fresnel=1.-abs(surface.z);
  fresnel*=fresnel;
  float lift=smoothstep(.0,.32,open);
- vec3 ice=mix(vec3(.34,.7,1.),vec3(.78,.52,1.),smoothstep(-.6,.6,original.x));
- vec3 col=vec3(.025,.035,.095)+ice*(.12*exp(-length(original)*1.9)+.026*gloss);
+ vec3 ice=mix(vec3(1.,.79,.54),vec3(.94,.88,.76),smoothstep(-.6,.6,original.x));
+ vec3 col=vec3(.04,.043,.069)+ice*(.12*exp(-length(original)*1.9)+.026*gloss);
  col+=ice*(lift*(.1+seed*.15+.38*gloss+.38*glint+fresnel*.9)+shine*exp(-px*.19)*.16);
- col+=line*shine*(.44+.56*seed)*vec3(.77,.87,1.);
- float alpha=mix(1.,.32+.45*fresnel+.14*gloss+line*.42,lift);
+ col+=line*shine*(.44+.56*seed)*vec3(1.,.89,.70);
+ vec3 ivory=vec3(.87,.814,.716)+ice*(.15*exp(-length(original)*1.9)+.052*gloss);
+ ivory-=vec3(.42,.49,.54)*(line*shine*.84+lift*(.17+seed*.21));
+ ivory+=ice*lift*(.62*glint+fresnel*.8);
+ col=mix(col,ivory,day);
+ // Intact pieces remain opaque. The page appears first through the cracks,
+ // then through the rotating glass as each shard leaves its original plane.
+ float alpha=mix(1.,.29+.42*fresnel+.17*gloss+line*.37,smoothstep(.025,.46,open));
  gl_FragColor=vec4(col,alpha*(1.-smoothstep(.6,.96,time))*(1.-smoothstep(.48,.94,open)));
  }`,
   });

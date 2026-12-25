@@ -13,7 +13,9 @@ export type Scene =
   | "access"
   | "flashcards"
   | "call"
-  | "calendar"
+  | "rivet"
+  | "practice"
+  | "llvm"
   | "chat"
   | "search"
   | "portfolio";
@@ -21,6 +23,7 @@ export type Scene =
 export type Project = {
   title: string;
   repo: string;
+  website?: string;
   summary: string;
   tags: string[];
   scene: Scene;
@@ -29,6 +32,37 @@ export type Project = {
 };
 
 export const projects: Project[] = [
+  {
+    title: "Rivet",
+    repo: "Rivet",
+    website: "https://rivet-desktop.vercel.app/",
+    summary:
+      "A Windows coding agent that works with local or cloud models. Review proposed changes in a diff, run tests and choose which files to apply.",
+    tags: ["Rust", "WebView2", "llama.cpp"],
+    scene: "rivet",
+    action: "Review a patch",
+    stages: ["Issue", "Diff", "Test", "Apply"],
+  },
+  {
+    title: "PracticeLoop",
+    repo: "PracticeLoop",
+    summary:
+      "A daily queue of algorithms and system design exercises. Pick up a saved draft, uncover a hint and use a self-review to plan what to practice next.",
+    tags: ["React", "TypeScript", "Express", "MongoDB", "Playwright"],
+    scene: "practice",
+    action: "Resume practice",
+    stages: ["Queue", "Draft", "Hint", "Review"],
+  },
+  {
+    title: "LLVM Compiler Optimizer",
+    repo: "LLVM-Compiler-Optimizer",
+    summary:
+      "A C++20 tool for inspecting LLVM passes and comparing four build pipelines. It compiles C, C++ or LLVM IR and produces offline reports with timings and correctness checks.",
+    tags: ["C++20", "LLVM 23", "CMake"],
+    scene: "llvm",
+    action: "Inspect a pass",
+    stages: ["Input", "IR", "Optimize", "Check"],
+  },
   {
     title: "Campus energy analysis",
     repo: "Energy-Wastage-Detection-in-Academic-Buildings",
@@ -168,16 +202,6 @@ export const projects: Project[] = [
     scene: "call",
     action: "Visualize a call",
     stages: ["Dial", "Ringing", "Talking", "End call"],
-  },
-  {
-    title: "HowerFlow · Spring Boot",
-    repo: "howerflow-springboot",
-    summary:
-      "A Java implementation of an Eisenhower Matrix planner with AI-assisted task classification, focus blocks and daily reviews.",
-    tags: ["Spring Boot", "Java", "React", "TypeScript"],
-    scene: "calendar",
-    action: "Plan a focus block",
-    stages: ["Task", "Classify", "Schedule", "Review"],
   },
   {
     title: "Real-time chat",

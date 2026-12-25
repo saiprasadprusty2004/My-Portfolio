@@ -23,6 +23,10 @@ export const skills = [
   "NumPy",
   "Pandas",
   "GitHub Actions",
+  "Rust",
+  "llama.cpp",
+  "Playwright",
+  "LLVM",
 ];
 export const notes = [
   "AI workflows and Linux automation",
@@ -49,6 +53,20 @@ export const notes = [
   "Numerical computing",
   "Data processing",
   "Automated CI/CD",
+  "Rivet’s native desktop commands",
+  "Local model inference in Rivet",
+  "Browser tests for PracticeLoop",
+  "Compiler passes and IR analysis",
 ];
-export const shortcuts = "QWERTYASDFGHZXCVBNUIOPJK";
+export const shortcuts = "QWERTYASDFGHZXCVBNUIOPJK1234";
+// Preserve existing shortcut and icon indices. Each new key sits at
+// the right end of its row in both the 3D and reduced-motion keyboards.
+export const keyRows = [
+  [0, 1, 2, 3, 4, 5, 24],
+  [6, 7, 8, 9, 10, 11, 25],
+  [12, 13, 14, 15, 16, 17, 26],
+  [18, 19, 20, 21, 22, 23, 27],
+];
+export const keyOrder = keyRows.flat();
+export const columns = keyRows[0].length;
 export const github = "https://github.com/saiprasadprusty2004";

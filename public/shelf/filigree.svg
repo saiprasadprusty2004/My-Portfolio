@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 520" preserveAspectRatio="none" fill="none" stroke="#eac888" stroke-width="1.15">
+<defs><g id="corner"><path d="M4 98V4h94M10 89V10h79M4 69q29-20 6-37M69 4Q49 33 32 10M12 12l35 35M8 77q27-48 60-49Q46 19 33 36M77 8q-48 27-49 60Q19 46 36 33"/>
+<path d="M26 8C7 19 15 49 31 32S19 16 20 23q0 7 5 3M42 43q17 0 21 16-12 0-21-16M43 42q0 17 16 21 0-12-16-21"/>
+<path fill="#d1a365" d="M39 39q-4-27 16-20-15 5-16 20M39 39q-27-4-20 16 5-15 20-16M7 59l-4-8 4-8 4 8zM59 7l-8-4-8 4 8 4zM17 17l-4 9 8-2 2-8z"/>
+<circle cx="8" cy="8" r="3"/><circle cx="39" cy="39" r="4"/><circle cx="72" cy="7" r="2"/><circle cx="7" cy="72" r="2"/>
+</g></defs>
+<path d="M5 5H475V515H5zM10 10H470V510H10z"/>
+<use href="#corner"/><use href="#corner" transform="translate(480) scale(-1 1)"/><use href="#corner" transform="translate(480 520) scale(-1 -1)"/><use href="#corner" transform="translate(0 520) scale(1 -1)"/>
+<path d="M195 10q35 0 45 17 10-17 45-17M195 510q35 0 45-17 10 17 45 17M10 215q0 35 17 45-17 10-17 45M470 215q0 35-17 45 17 10 17 45"/>
+<path fill="#d1a365" d="M240 10l6 6-6 6-6-6zM240 510l6-6-6-6-6 6zM10 260l6 6 6-6-6-6zM470 260l-6 6-6-6 6-6z"/>
+</svg>

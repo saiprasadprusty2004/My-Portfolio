@@ -9,10 +9,40 @@ const { chromium } = require("playwright-core");
   });
   try {
     const errors = [];
-    const page = await browser.newPage({ deviceScaleFactor: 0.6 });
-    page.on("pageerror", (e) => errors.push(e.message.slice(0, 250)));
+    const page = await browser.newPage({ deviceScaleFactor: 1 });
+    // Observe from before hydration. The initial cover may only disappear
+    // once the WebGL pane has taken its place on top of the homepage.
+    await page.addInitScript(() => {
+      window.intro = { covered: false, opening: false, exposed: false };
+      requestAnimationFrame(function observe() {
+        const pane = document.querySelector(".magic");
+        if (pane?.dataset.phase === "done") return;
+        if (document.querySelector("#Home")) {
+          const cover = getComputedStyle(document.body, "::before");
+          if (cover.position === "fixed" && cover.zIndex === "102") {
+            window.intro.covered = true;
+          } else if (
+            pane?.dataset.phase === "opening" &&
+            getComputedStyle(pane).zIndex === "101"
+          ) {
+            window.intro.opening = true;
+          } else if (!window.intro.opening) {
+            window.intro.exposed = true;
+          }
+        }
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+          requestAnimationFrame(observe);
+      });
+    });
+    page.on("pageerror", (e) => {
+      console.error(e);
+      errors.push(e.message.slice(0, 250));
+    });
     page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text().slice(0, 480));
+      if (m.type() === "error") {
+        console.error(m.text().slice(0, 500));
+        errors.push(m.text().slice(0, 480));
+      }
     });
     for (const [width, height] of [
       [1440, 900],
@@ -21,9 +51,25 @@ const { chromium } = require("playwright-core");
     ]) {
       await page.setViewportSize({ width, height });
       await page.goto(process.env.PORTFOLIO_URL || "http://127.0.0.1:3193");
-      await page.locator(".boot").waitFor({ state: "hidden", timeout: 30000 });
+      await page.evaluate(() => document.fonts.ready);
+      assert.deepEqual(
+        await page
+          .locator(".spine strong")
+          .evaluateAll((nodes) =>
+            nodes
+              .filter((n) => n.scrollHeight > n.clientHeight + 1)
+              .map((n) => n.textContent),
+          ),
+        [],
+      );
       await page.locator('.magic[data-phase="done"]').waitFor();
+      assert.deepEqual(await page.evaluate(() => window.intro), {
+        covered: true,
+        opening: true,
+        exposed: false,
+      });
       await page.locator(".keyGhost").waitFor({ state: "detached" });
+      await page.waitForSelector(".ambientSky[data-ready]");
       await page.waitForTimeout(800);
       assert.equal(
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -45,10 +91,36 @@ const { chromium } = require("playwright-core");
       await page.keyboard.press("y");
       await page.waitForTimeout(300);
       console.log(await page.locator(".hint").innerText());
+      if (width === 1440) {
+        assert.equal(await page.locator("#Skills .tags button").count(), 28);
+        for (const [i, name] of [
+          "Rust",
+          "llama.cpp",
+          "Playwright",
+          "LLVM",
+        ].entries()) {
+          await page.keyboard.press(String(i + 1));
+          const selected = page.locator(
+            '#Skills .tags button[aria-pressed="true"]',
+          );
+          await selected
+            .filter({ hasText: name })
+            .waitFor({ state: "attached" });
+          assert.equal(
+            await selected.getAttribute("aria-keyshortcuts"),
+            String(i + 1),
+          );
+          assert((await page.locator(".hint").innerText()).includes(name));
+        }
+      }
       if (width === 390) {
+        await page.locator(".library").screenshot({
+          path: "test-results/mobile.png",
+          style: "header{visibility:hidden}",
+        });
         const cdp = await page.context().newCDPSession(page);
         await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-        await page.locator(".book").nth(6).click();
+        await page.locator(".book").nth(9).click();
         const canvas = page.locator('.visual.cube[data-ready="true"] canvas');
         await canvas.waitFor();
         const box = await canvas.boundingBox();
@@ -84,29 +156,67 @@ const { chromium } = require("playwright-core");
         await page.waitForTimeout(2000);
 
         const books = page.locator(".book");
-        assert.equal(await books.count(), 18);
+        assert.equal(await books.count(), 20);
+        await page.screenshot({ path: "test-results/projects.png" });
+        await page
+          .getByRole("button", { name: "Switch to light mode" })
+          .click();
+        assert.equal(
+          await page.locator("html").getAttribute("data-theme"),
+          "light",
+        );
         await books.first().hover();
+        await page.waitForFunction(() => {
+          const cover = document.querySelector(".book[data-moving] .jacket");
+          if (!cover) return false;
+          const rect = cover.getBoundingClientRect();
+          return rect.width > 120 && rect.left >= 0 && rect.right <= innerWidth;
+        });
+        assert.equal(
+          await books.first().locator(".jacket strong").innerText(),
+          "Rivet",
+        );
+        await page.waitForTimeout(350);
         // A cold open must finish the cover before starting WebGL or
         // counting down the first demo step.
-        await page.evaluate(() => {
-          window.turns = [];
-          document.addEventListener("animationend", (event) => {
-            if (event.animationName === "flipCover")
-              window.turns.push({
-                canvas: !!document.querySelector(".reader .visual canvas"),
-                steps: document.querySelectorAll(".reader .sequence .lit")
-                  .length,
-              });
-          });
-        });
+        await page
+          .locator(".library")
+          .screenshot({ path: "test-results/shelf.png" });
         await books.first().click();
+        await page.locator(".turnLeaf .leafPaper").first().waitFor();
+        await page.waitForFunction(() => {
+          const face = document.querySelector(
+            ".turnLeaf > :not(.waitingCover) .coverArt",
+          );
+          return (
+            face?.getBoundingClientRect().width > 120 &&
+            face.querySelector("strong").textContent === "Rivet" &&
+            face.querySelector(".seal svg").getBoundingClientRect().width > 8
+          );
+        });
+        assert.equal(await page.locator(".reader .visual canvas").count(), 0);
+        assert.equal(await page.locator(".reader .sequence .lit").count(), 1);
         await page
           .locator('.reader[open] .visual[data-ready="true"] canvas')
           .waitFor();
-        assert.deepEqual(await page.evaluate(() => window.turns), [
-          { canvas: false, steps: 1 },
-        ]);
+        assert.equal(await page.locator(".turnLeaf").count(), 0);
+        assert.equal(
+          await page.getByText("Visit website").getAttribute("href"),
+          "https://rivet-desktop.vercel.app/",
+        );
+        assert.equal(
+          await page.getByText("View on GitHub").getAttribute("href"),
+          "https://github.com/saiprasadprusty2004/Rivet",
+        );
         await page.locator(".visual").scrollIntoViewIfNeeded();
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Switch to dark mode" })
+          .click();
+        assert.equal(
+          await page.locator("html").getAttribute("data-theme"),
+          "dark",
+        );
         await page.locator(".sequence .lit").nth(3).waitFor();
         console.log(await page.locator(".sequence .lit").last().innerText());
         await page.screenshot({ path: "test-results/demo.jpg" });
@@ -124,7 +234,7 @@ const { chromium } = require("playwright-core");
         await books.first().focus();
         await page.keyboard.press("Enter");
         const demos = new Set();
-        for (let j = 0; j < 18; j++) {
+        for (let j = 0; j < 20; j++) {
           if (j) await page.keyboard.press("ArrowRight");
           await page
             .locator('.reader .visual[data-ready="true"] canvas')
@@ -142,21 +252,54 @@ const { chromium } = require("playwright-core");
             (await page.locator("#instructions").innerText()).length > 15,
           );
           await page.locator(".sequence button").last().click();
+          if (j < 3) {
+            const repo = ["Rivet", "PracticeLoop", "LLVM-Compiler-Optimizer"][
+              j
+            ];
+            assert.equal(
+              await page.getByText("View on GitHub").getAttribute("href"),
+              "https://github.com/saiprasadprusty2004/" + repo,
+            );
+            await page.waitForTimeout(700);
+            await page.screenshot({ path: "test-results/" + repo + ".jpg" });
+          }
+          if (process.env.CAPTURE_SCENES) {
+            await page
+              .locator(".sequence button")
+              .nth(j === 2 || j === 1 || j === 11 || j === 13 ? 2 : 1)
+              .click();
+            await page.waitForTimeout(j === 0 ? 1460 : 820);
+            await page.mouse.move(2, 25);
+            await page.locator(".demoPanel").screenshot({
+              path: "test-results/scene-" + j + ".jpg",
+              quality: 91,
+            });
+          }
           demos.add(await page.locator("#bookTitle").innerText());
         }
-        assert.equal(demos.size, 18);
+        assert.equal(demos.size, 20);
+        assert(demos.has("HowerFlow"));
+        assert(![...demos].some((name) => name.includes("Spring")));
         await page.keyboard.press("Escape");
       }
     }
+    await page.locator("header .themeToggle").click();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await page.waitForSelector(".flat");
+    assert.equal(await page.locator(".flat button").count(), 28);
+    assert.equal(await page.locator(".ambientSky").count(), 0);
+    assert.equal(
+      await page.locator("html").getAttribute("data-theme"),
+      "light",
+    );
     assert.equal(await page.locator(".magic").count(), 0);
+    assert.equal(await page.locator("html[data-pane]").count(), 0);
     await page.locator(".book").first().click();
     assert.equal(await page.locator(".turnLeaf").count(), 0);
     const scenes = new Set();
     const play = page.locator(".playDemo");
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 20; i++) {
       if (i) await page.getByRole("button", { name: "Next project" }).click();
       scenes.add(await page.locator(".visual").getAttribute("class"));
       for (let step = 0; step < 4; step++) {
@@ -164,7 +307,7 @@ const { chromium } = require("playwright-core");
         await page.locator('.mini[data-step="' + step + '"]').waitFor();
       }
     }
-    assert.equal(scenes.size, 18);
+    assert.equal(scenes.size, 20);
     assert.deepEqual(errors, []);
     console.log("Gallery passed", scenes.size, "previews");
     console.log("fallback", await page.locator(".flat button").count());

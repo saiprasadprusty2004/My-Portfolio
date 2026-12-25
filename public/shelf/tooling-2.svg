@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 340" preserveAspectRatio="none" fill="none" stroke="#f4cd88" opacity=".76" stroke-width=".82" stroke-linejoin="round">
+<path d="M6 10H54 M7 18H53M8 13h44"/>
+<path d="M12 13l3-3 3 3-3 3zM42 13l3-3 3 3-3 3zM25 13l5-5 5 5-5 5z" fill="#e5c18c"/>
+<path d="M9 22Q12 30 20 24L10 37ZM51 22Q48 30 40 24L50 37Z M8 44Q17 57 30 62Q43 57 52 44 M9 53Q15 61 22 62 M51 53Q45 61 38 62"/>
+<g transform="translate(0 340) scale(1 -1)">
+<path d="M6 10H54 M7 18H53M8 13h44"/>
+<path d="M12 13l3-3 3 3-3 3zM42 13l3-3 3 3-3 3zM25 13l5-5 5 5-5 5z" fill="#e5c18c"/>
+</g>
+<path d="M6 284v-8h48v8M14 271H46M10 277l4 4 3-4M43 277l4 4 3-4"/>
+<g transform="translate(30 273)">
+<path d="M0-6Q1-1 5 0Q1 1 0 6Q-1 1-5 0Q-1-1 0-6" stroke="none" fill="#f4d995"/>
+</g>
+<g transform="translate(30 61) scale(.8)">
+<path d="M0-6Q1-1 5 0Q1 1 0 6Q-1 1-5 0Q-1-1 0-6" stroke="none" fill="#f4d995"/>
+</g>
+<path d="M7 64V270M53 64V270" opacity=".35"/>
+<path d="M10 64v14m40-14v14M10 268v-14m40 14v-14" opacity=".58"/>
+</svg>

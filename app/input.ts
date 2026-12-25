@@ -1,32 +1,38 @@
-import type { KeyboardKey } from "./scene";
+type KeyboardKey = { nodeId: string; skill: { shortcut: string } };
 
 const PHYSICAL_ROWS = [
   [..."1234567890"].map((key) => `Digit${key}`),
-  ...["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((row) => [...row].map((key) => `Key${key}`)),
+  ...["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((row) =>
+    [...row].map((key) => `Key${key}`),
+  ),
 ];
 
 /** Rendered grid -> physical rows, bottom-aligned so the last rendered row is always Z-row. */
-export function defaultShortcut(index: number, columns: number, total: number): string | undefined {
+export function defaultShortcut(
+  index: number,
+  columns: number,
+  total: number,
+): string | undefined {
   const rows = Math.ceil(total / columns);
   const row = PHYSICAL_ROWS.length - rows + Math.floor(index / columns);
   return PHYSICAL_ROWS[row]?.[index % columns];
 }
 
 /** A key stays down until every input holding it has released. */
-export function createKeyInput(
-  keys: readonly KeyboardKey[],
-  columns: number,
-) {
+export function createKeyInput(keys: readonly KeyboardKey[], columns: number) {
   const listeners = new Set<(key: KeyboardKey, pressed: boolean) => void>();
-  const onChange = (key: KeyboardKey, pressed: boolean) => listeners.forEach((listener) => listener(key, pressed));
+  const onChange = (key: KeyboardKey, pressed: boolean) =>
+    listeners.forEach((listener) => listener(key, pressed));
   const byId = new Map(keys.map((key) => [key.nodeId, key]));
   const heldBySource = new Map<string, string>();
   const held = new Map<string, Set<string>>();
   const shortcuts = new Map<string, KeyboardKey>();
   keys.forEach((key, index) => {
-    const code = key.skill.shortcut ?? defaultShortcut(index, columns, keys.length);
+    const code =
+      key.skill.shortcut ?? defaultShortcut(index, columns, keys.length);
     if (!code) return;
-    if (shortcuts.has(code)) throw new Error(`Duplicate keyboard shortcut: ${code}`);
+    if (shortcuts.has(code))
+      throw new Error(`Duplicate keyboard shortcut: ${code}`);
     shortcuts.set(code, key);
   });
   const release = (source: string, nodeId?: string) => {
@@ -44,7 +50,9 @@ export function createKeyInput(
     shortcuts,
     subscribe(listener: (key: KeyboardKey, pressed: boolean) => void) {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
     press(source: string, id: string) {
       if (!byId.has(id) || heldBySource.get(source) === id) return false;
@@ -65,5 +73,23 @@ export function createKeyInput(
 }
 
 export function isTypingTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && Boolean(target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
+  return (
+    target instanceof Element &&
+    Boolean(
+      target.closest(
+        "input, textarea, select, [contenteditable]:not([contenteditable='false'])",
+      ),
+    )
+  );
+}
+
+// The height of Home and About changes with the screen and text size.
+// A fixed scroll distance used to disable shortcuts partway through Skills.
+export function inKeyboardArea() {
+  const skills = document.getElementById("Skills");
+  return (
+    !!skills &&
+    skills.getBoundingClientRect().bottom > 66 &&
+    !document.querySelector("dialog[open]")
+  );
 }

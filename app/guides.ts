@@ -7,7 +7,6 @@ type Guide = {
 };
 export const amounts = [500, 1000, 2000];
 export const targets = [2, 5, 8, 12, 17, 23, 31];
-export const hours = [10, 13, 16];
 export const cards = [
   ["HTTP", "Hypertext Transfer Protocol"],
   ["DNS", "Domain Name System"],
@@ -15,6 +14,38 @@ export const cards = [
 ];
 export const keyNames = ["React", "Python", "Neovim"];
 export const guides: Record<Scene, Guide> = {
+  rivet: {
+    instruction: "Choose a calculator bug to review the patch and its test.",
+    options: ["Add", "Multiply"],
+    messages: (i) => [
+      i ? "2 × 3 returns 5" : "2 + 3 returns −1",
+      i ? "Replace + with *" : "Replace − with +",
+      i ? "Test passed · 2 × 3 = 6" : "Test passed · 2 + 3 = 5",
+      "Approved · calculator.js updated",
+    ],
+  },
+  practice: {
+    instruction: "Pick an exercise to resume a draft and reveal a hint.",
+    options: ["Two sum", "Rate limiter"],
+    messages: (i) => [
+      "Today · 2 exercises",
+      i ? "Draft · track request times" : "Draft · compare every pair",
+      i ? "Hint · refill a token bucket" : "Hint · look up the complement",
+      i
+        ? "Review · revisit burst limits"
+        : "Review · explain the O(n) solution",
+    ],
+  },
+  llvm: {
+    instruction: "Choose an expression to see how LLVM simplifies it.",
+    options: ["Fold constants", "Remove identity"],
+    messages: (i) => [
+      i ? "Input · x × 1" : "Input · 6 × 7",
+      i ? "IR · mul i32 %x, 1" : "IR · mul i32 6, 7",
+      i ? "The multiply is redundant" : "6 × 7 → 42 at compile time",
+      i ? "Check · x = 9 gives 9" : "Check · both return 42",
+    ],
+  },
   energy: {
     instruction: "Tap a building to compare power use with occupancy.",
     options: ["Lab A", "Library B"],
@@ -164,16 +195,6 @@ export const guides: Record<Scene, Guide> = {
       "Plivo · ringing",
       i ? "Waiting for pickup" : "Audio connected",
       i ? "No answer · timed out" : "Call ended",
-    ],
-  },
-  calendar: {
-    instruction: "Tap a time slot to schedule a one-hour focus block.",
-    options: ["10:00", "13:00", "16:00"],
-    messages: (i) => [
-      "Task · write report",
-      "Classified as deep work",
-      hours[i] + ":00 – " + (hours[i] + 1) + ":00",
-      "Daily review · 1 h complete",
     ],
   },
   chat: {

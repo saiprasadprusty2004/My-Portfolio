@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="xMidYMin slice" class="arcSigil" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 47" fill="none">
+ <path d="M0 11H79Q99 11 108 29L122.5 44 137 29Q146 11 166 11H245" stroke="#b59f86"/>
+ <path d="M16 10H105L122 30 140 10H229" stroke="#8478a8" stroke-width="1"/>
+ <path d="M32 12Q75 13 92 21L108 29M213 12Q170 13 153 21L137 29" stroke="#9d8ea7"/>
+ <path d="M64 12 68 9 72 12 68 15ZM181 12 177 9 173 12 177 15Z" fill="#e0cda5"/>
+ <circle cx="122.5" cy="20" r="18.5" fill="#1b162c" stroke="#d2bd92" stroke-width="1.4"/>
+ <circle cx="122.5" cy="20" r="15.7" fill="#312b50" stroke="#918196"/>
+ <path d="M122 8A12 12 0 1 0 134 23Q126 26 121 20Q117 14 122 8Z" fill="#eed7a6"/>
+ <path fill="#ebe4ff" transform="translate(127.5 16.8) scale(0.5)" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/><path fill="#f1e2c7" transform="translate(98 12) scale(0.5)" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/><path fill="#f1e2c7" transform="translate(147 12) scale(0.5)" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/><path fill="#f1e2c7" transform="translate(122.5 42) scale(0.4)" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/></svg>

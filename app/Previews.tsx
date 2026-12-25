@@ -30,7 +30,6 @@ function Energy({ step }: Frame) {
               <i
                 key={i}
                 style={{
-                  transitionDelay: i * 0.065 + "s",
                   opacity: step === 0 || level === 2 || i === level ? 1 : 0.12,
                 }}
               />
@@ -251,8 +250,8 @@ function Sentiment({ step }: Frame) {
         <mark>lasts all day</mark>.”
       </blockquote>
       <div className="models">
-        {["MLP", "TextCNN", "BiLSTM"].map((m, i) => (
-          <span key={m} style={{ animationDelay: i * 0.18 + "s" }}>
+        {["MLP", "TextCNN", "BiLSTM"].map((m) => (
+          <span key={m}>
             {m}
             {step >= 2 ? " ✓" : ""}
           </span>
@@ -397,7 +396,6 @@ function Call({ step }: Frame) {
           <i
             key={i}
             style={{
-              animationDelay: -i * 0.103 + "s",
               height: 0.5 + ((i * 11) % 7) * 0.34 + "em",
             }}
           />
@@ -407,23 +405,51 @@ function Call({ step }: Frame) {
   );
 }
 
-function Calendar({ step }: Frame) {
+function Rivet({ step }: Frame) {
   return (
-    <div className="agenda">
-      <b>Wednesday　/　18</b>
+    <div className="sample">
+      <b>calculator.js</b>
+      <code>
+        {
+          ["return a - b", "return a + b", "add(2, 3) → 5", "✓ Patch applied"][
+            step
+          ]
+        }
+      </code>
+    </div>
+  );
+}
+function Practice({ step }: Frame) {
+  return (
+    <div className="sample">
+      <b>Two sum</b>
       <span>
-        {["Write report", "Deep work", "60 minutes", "✓ Complete"][step]}
+        {
+          [
+            "Today · Resume exercise",
+            "Draft · Compare pairs",
+            "Hint · Use a hash map",
+            "Review · O(n) solution",
+          ][step]
+        }
       </span>
-      {["09:00", "10:00", "11:00"].map((t) => (
-        <div key={t}>
-          {t}
-          <i />
-        </div>
-      ))}
-      <aside>
-        {step === 3 ? <FiCheckCircle /> : <FiClock />}Write report · 10:00 –
-        11:00
-      </aside>
+    </div>
+  );
+}
+function Compiler({ step }: Frame) {
+  return (
+    <div className="sample">
+      <b>Constant folding</b>
+      <code>
+        {
+          [
+            "return 6 * 7",
+            "%v = mul i32 6, 7",
+            "ret i32 42",
+            "✓ Both return 42",
+          ][step]
+        }
+      </code>
     </div>
   );
 }
@@ -498,7 +524,6 @@ function Portfolio({ step }: Frame) {
           <i
             key={i}
             style={{
-              transitionDelay: (i % 7) * 0.06 + "s",
               color: ["#80e7ff", "#ed93ef", "#fac987", "#92fdda"][i % 4],
             }}
           >
@@ -550,7 +575,9 @@ const previews = {
   access: Access,
   flashcards: Flashcards,
   call: Call,
-  calendar: Calendar,
+  rivet: Rivet,
+  practice: Practice,
+  llvm: Compiler,
   chat: Chat,
   search: Search,
   portfolio: Portfolio,

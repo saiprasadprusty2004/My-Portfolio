@@ -4,15 +4,26 @@ Sai Prasad Prusty’s interactive Next.js portfolio. [Visit the site](https://sa
 Use Node 22 LTS with npm. In this folder run `npm ci` followed by `npm run dev`. Open http://localhost:3000.
 
 ## Production
-Run `npm run lint`, `npm run typecheck`, `npm run build` and `npm start`. For a browser smoke test with Google Chrome installed, run `npm start -- -p 3179` and in a second terminal run `node check.cjs` (screenshots go to test-results).
+Run `npm run lint`, `npm run typecheck`, `npm run build` and `npm start`. For a browser smoke test with Google Chrome installed, run `npm start -- -p 3193` and in a second terminal run `node check.cjs` (screenshots go to test-results).
+
+Run `node responsive.cjs` against the same server for laptop and touch phone checks in both themes. It compares the rendered logos on all 28 key faces with the expected artwork, presses each key, navigates every section and opens every project. Screenshots and the issue report go to `test-results/`. Use `PORTFOLIO_URL` for another local server.
 
 ## Deploy to Vercel
 Push this folder's contents to your own Git repository. In Vercel choose Add New → Project, import the repository, select Next.js and Node 22, leave install/build settings at defaults and click Deploy. No environment variables are required. Verify the PDF and social preview at /Sai-Prasad-Prusty.pdf and /opengraph-image on your deployed domain.
 
 ## Maintenance
-Edit app/data.ts for keyboard mappings, tooltips and projects. Keep the icon order in logos.cjs aligned and run node logos.cjs after icon changes. Profile links and career text live in app/page.tsx. The project demos simulate workflows locally and do not connect to live systems.
+Edit app/data.ts for keyboard mappings and tooltips. Keep the icon order in logos.cjs aligned with the skills array. Run `node logos.cjs` after changing icons, skill names or shortcuts. It generates app/keyprints.json for the 3D caps and the individual SVG icons for the flat keyboard. Moving a key in keyRows leaves its artwork attached to its skill.
 
-Adapted from [Naresh Khatri's portfolio](https://github.com/Naresh-Khatri/3d-portfolio), including the Chibi keyboard scene, key wells, counter model, font metrics and keyboard assets. Original MIT license included. Technology marks via react-icons / Simple Icons belong to their respective owners.
+Project metadata and links live in app/projects.ts, the demo text in app/guides.ts and bindings in app/Books.tsx. Profile links and career text live in app/page.tsx. The project demos simulate workflows locally and do not connect to live systems.
 
+Adapted from [Naresh Khatri's portfolio](https://github.com/Naresh-Khatri/3d-portfolio), including the key wells, font metrics and keyboard assets. Original MIT license included. Technology marks via react-icons / Simple Icons belong to their respective owners.
 
+## Themes and motion
 
+Dark is the default. The sun and moon buttons in the navigation bar and reader share the same local preference. Reduced motion or unavailable WebGL gives visitors static, step-by-step examples. Keyboard, page and glass animations use Three.js. The shelf opening uses CSS3DRenderer, and the demos use React Three Fiber. Run `node artwork/constellations.cjs` and `node artwork/render-shelf.cjs` after modifying the source engravings or textures. Metal Mania is bundled under the SIL Open Font License in public/fonts.
+
+The Three.js clock follows the display up to 144 Hz. Slower devices start with a smaller drawing buffer, fewer particles and fewer moving pages. The keyboard, project demos and particle effects reduce their resolution if frames repeatedly run over budget. The sky and distant stars pause briefly during scroll and book movement.
+
+Run `node artwork/binding.cjs` after changing the 1024 × 1536 master in `artwork/gilding.png`. All twenty bindings share the generated WebP maps. The full cover loads as the shelf approaches. Run `node hover.cjs` with the production server on port 3193 to sweep across every book in both themes.
+
+With the production server on port 3193, run `node performance.cjs` for three fresh Chrome contexts. Set `PORTFOLIO_URL` to test another local address or `RUNS` to change the sample count. Set `LOW_POWER=1` to simulate a fourfold CPU slowdown and two reported logical processors. The test records response time, first paint, resource sizes and frame intervals for the glass reveal, book hover and page turn. The intervals measure browser scheduling. Actual presentation also depends on the GPU and display. Compare results on the same hardware and refresh setting.

@@ -1,8 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useCallback, useState, useEffect, useRef } from "react";
-import { motion, useInView, useReducedMotion } from "motion/react";
-import gsap from "gsap";
+import { useInterface, useVisible } from "./ui";
+import { ease, play } from "./timeline";
 import {
   FiArrowUpRight,
   FiArrowDown,
@@ -14,9 +14,10 @@ import {
   FiX,
 } from "react-icons/fi";
 import { SiLeetcode } from "react-icons/si";
-import { skills, notes, github, shortcuts } from "./data";
+import { skills, notes, github, shortcuts, keyOrder, columns } from "./data";
 import Atmosphere from "./Atmosphere";
-import { isTypingTarget } from "./input";
+import { inKeyboardArea, isTypingTarget } from "./input";
+import ThemeToggle from "./ThemeToggle";
 import Rank from "./Rank";
 import Gallery from "./Gallery";
 const Board = dynamic(() => import("./Board"), { ssr: false });
@@ -43,29 +44,30 @@ function Social() {
   );
 }
 function Stat({
+  live,
   n,
   plus = false,
   children,
 }: {
+  live: boolean;
   n: number;
   plus?: boolean;
   children: React.ReactNode;
 }) {
   const r = useRef<HTMLSpanElement>(null),
-    seen = useInView(r, { once: true }),
-    reduce = useReducedMotion();
+    seen = useVisible(r, "0px", 0, true);
   useEffect(() => {
-    if (seen && !reduce) {
-      const tween = gsap.fromTo(
-        r.current,
-        { innerText: 0 },
-        { innerText: n, snap: { innerText: 1 }, duration: 1.4 },
-      );
-      return () => {
-        tween.kill();
-      };
-    }
-  }, [seen, n, reduce]);
+    const label = r.current;
+    if (!seen || !label || !live) return;
+    const stop = play(1.12, (t) => {
+      const value = String(Math.round(n * ease(t)));
+      if (label.textContent !== value) label.textContent = value;
+    });
+    return () => {
+      stop();
+      label.textContent = String(n);
+    };
+  }, [seen, n, live]);
   return (
     <div>
       <h3>
@@ -79,26 +81,22 @@ function Stat({
 function Role({ reduce }: { reduce: boolean }) {
   const [role, rotate] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
-  const visible = useInView(ref);
+  const visible = useVisible(ref);
   useEffect(() => {
     if (reduce || !visible) return;
-    const timer = setInterval(() => rotate((x) => (x + 1) % 3), 3500);
-    return () => clearInterval(timer);
-  }, [reduce, visible]);
+    const timer = setTimeout(() => rotate((x) => (x + 1) % 3), 3500);
+    return () => clearTimeout(timer);
+  }, [reduce, visible, role]);
   return (
     <div ref={ref} className="role">
       <span>&gt;_</span>{" "}
-      <motion.strong
-        key={reduce ? 0 : role}
-        initial={{ opacity: 0.4 }}
-        animate={{ opacity: 1 }}
-      >
+      <strong key={reduce ? 0 : role}>
         {
           ["Software Engineer", "Full-Stack Developer", "AI Developer"][
             reduce ? 0 : role
           ]
         }
-      </motion.strong>
+      </strong>
     </div>
   );
 }
@@ -110,21 +108,42 @@ export default function Home() {
     [open, toggle] = useState(false),
     [current, mark] = useState("Home");
   const live = !!graphics && !reduce;
+  useInterface(live);
+  const lastLink = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const glow = document.querySelector<HTMLElement>(".navGlow");
+    const link = glow?.parentElement;
+    const old = lastLink.current;
+    if (!link || !glow) return;
+    lastLink.current = link;
+    if (!live || !old || old === link || innerWidth <= 1000) return;
+    const dx =
+      old.offsetLeft -
+      link.offsetLeft +
+      (old.offsetWidth - link.offsetWidth) / 2;
+    return play(0.33, (t) => {
+      glow.style.translate = dx * (1 - ease(t)) + "px";
+    });
+  }, [current, live]);
   const pick = useCallback((i: number) => {
     setSelected(i);
     window.dispatchEvent(new Event("skillpulse"));
   }, []);
   const fallback = useCallback(() => enable(false), []);
   useEffect(() => {
-    const gl = document.createElement("canvas").getContext("webgl2");
+    if (graphics === false || reduce)
+      delete document.documentElement.dataset.pane;
+  }, [graphics, reduce]);
+  useEffect(() => {
+    const supported = typeof WebGL2RenderingContext !== "undefined";
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setReduce(preference.matches);
     queueMicrotask(() => {
       sync();
-      enable(!!gl);
+      enable(supported);
     });
     preference.addEventListener("change", sync);
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+
     return () => preference.removeEventListener("change", sync);
   }, []);
   useEffect(() => {
@@ -137,7 +156,7 @@ export default function Home() {
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
-        scrollY > innerHeight * 2
+        !inKeyboardArea()
       )
         return;
       const i = shortcuts.indexOf(e.key.toUpperCase());
@@ -181,12 +200,7 @@ export default function Home() {
   }, [live, pick]);
   return (
     <>
-      <Atmosphere
-        live={live}
-        loading={graphics === null}
-        ready={ready}
-        onSkip={fallback}
-      />
+      <Atmosphere ready={ready} live={live} onSkip={fallback} />
       <header>
         <div className="wrap bar">
           <a href="#Home" className="brand" aria-label="Sai Prasad home">
@@ -209,58 +223,58 @@ export default function Home() {
                 href={"#" + t}
                 onClick={() => toggle(false)}
               >
-                {current === t && (
-                  <motion.span
-                    className="navGlow"
-                    layoutId="navGlow"
-                    transition={
-                      reduce
-                        ? { duration: 0 }
-                        : { type: "spring", stiffness: 380, damping: 34 }
-                    }
-                  />
-                )}
+                {current === t && <span className="navGlow" />}
                 {t}
               </a>
             ))}
           </nav>
-          <a className="outline" href={"mailto:" + email}>
-            Let’s talk <FiArrowUpRight />
-          </a>
-          <button
-            className="menu"
-            aria-label="Menu"
-            aria-controls="site-nav"
-            aria-expanded={open}
-            onClick={() => toggle(!open)}
-          >
-            <FiMenu />
-            <FiX />
-          </button>
+          <div className="barActions">
+            <ThemeToggle />
+            <a className="outline" href={"mailto:" + email}>
+              Let’s talk <FiArrowUpRight />
+            </a>
+            <button
+              className="menu"
+              aria-label="Menu"
+              aria-controls="site-nav"
+              aria-expanded={open}
+              onClick={() => toggle(!open)}
+            >
+              <FiMenu />
+              <FiX />
+            </button>
+          </div>
         </div>
       </header>
       <main onClick={() => toggle(false)}>
         <div className="sky">
           <div className="wrap journey">
             <div className="stage">
-              <div className="orbit" aria-hidden="true" />
-              <div className="board">
+              <div
+                className="board"
+                style={{ "--columns": columns } as React.CSSProperties}
+              >
                 {live ? (
                   <Board onReady={setReady} pick={pick} fail={fallback} />
                 ) : graphics !== null ? (
                   <div className="flat">
-                    {skills.map((s, i) => (
+                    {keyOrder.map((i) => (
                       <button
                         aria-pressed={i === selected}
-                        key={s}
-                        aria-label={s}
+                        key={skills[i]}
+                        aria-label={skills[i]}
+                        aria-keyshortcuts={shortcuts[i]}
                         onClick={() => pick(i)}
                         style={{ backgroundImage: "url(/icons/" + i + ".svg)" }}
                       />
                     ))}
                   </div>
                 ) : (
-                  <span className="loading">Loading keyboard</span>
+                  <div className="keyGhost" aria-label="Loading keyboard">
+                    {skills.map((s) => (
+                      <i key={s} />
+                    ))}
+                  </div>
                 )}
               </div>
               <div className="hint" key={selected} aria-live="polite">
@@ -288,31 +302,18 @@ export default function Home() {
                     <span>Sai Prasad</span>
                   </span>{" "}
                   <span>
-                    <em>Prusty.</em>
+                    <em>
+                      Prusty<span>.</span>
+                    </em>
                   </span>
                 </h1>
-                <Role reduce={reduce} />
+                <Role reduce={!live} />
                 <p>
                   I build full-stack applications, AI-powered tools, and
                   reliable distributed systems.
                 </p>
                 <div className="actions">
-                  <a
-                    className="primary"
-                    href="#Projects"
-                    onPointerMove={(e) => {
-                      if (reduce || e.pointerType !== "mouse") return;
-                      const el = e.currentTarget,
-                        box = el.getBoundingClientRect();
-                      el.style.translate = [
-                        (e.clientX - box.left - box.width / 2) * 0.095 + "px",
-                        (e.clientY - box.top - box.height / 2) * 0.18 + "px",
-                      ].join(" ");
-                    }}
-                    onPointerLeave={(e) =>
-                      (e.currentTarget.style.translate = "")
-                    }
-                  >
+                  <a className="primary" href="#Projects">
                     View projects <FiArrowDown />
                   </a>
                   <a className="outline" download href="/Sai-Prasad-Prusty.pdf">
@@ -322,6 +323,11 @@ export default function Home() {
               </div>
               <div className="foot">
                 <Social />
+                {live && (
+                  <button className="lightMode" onClick={fallback}>
+                    Reduce motion
+                  </button>
+                )}
                 <a href="#About">
                   <FiArrowDown /> Scroll to explore
                 </a>
@@ -349,6 +355,7 @@ export default function Home() {
                 {skills.map((s, i) => (
                   <button
                     key={s}
+                    aria-keyshortcuts={shortcuts[i]}
                     aria-pressed={selected === i}
                     onClick={() => pick(i)}
                   >
@@ -367,11 +374,7 @@ export default function Home() {
           <section id="Experience">
             <small>03 / Experience</small>
             <h2>Research internship.</h2>
-            <motion.div
-              className="timeline"
-              initial={{ x: reduce ? 0 : -25 }}
-              whileInView={{ x: 0 }}
-            >
+            <div className="timeline">
               <small>May – July 2026 · Remote</small>
               <h3>Ganpat University</h3>
               <strong>Software Engineering & Generative AI</strong>
@@ -384,12 +387,12 @@ export default function Home() {
                 I ran 23 verification checks. Four-panel outputs took a median
                 of 41.2 seconds across eight runs.
               </p>
-            </motion.div>
+            </div>
           </section>
           <section id="Projects">
             <small>04 / Projects</small>
             <h2>Project library.</h2>
-            <Gallery live={live} reduce={!!reduce} />
+            <Gallery live={live} reduce={!live} />
           </section>
           <section id="Education">
             <small>05 / Education</small>
@@ -398,15 +401,18 @@ export default function Home() {
             <strong>CGPA 7.91/10</strong>
             <h3 className="ach">Achievements</h3>
             <div className="stats">
-              <Stat n={450} plus>
+              <Stat live={live} n={450} plus>
                 DSA problems solved in C++
               </Stat>
-              <Stat n={1}>Startup competition win with Comic Craft AI</Stat>
-              <Stat n={100} plus>
-                TechTatva participants supported with six volunteers
+              <Stat live={live} n={1}>
+                Startup competition win with Comic Craft AI
+              </Stat>
+              <Stat live={live} n={100} plus>
+                participants at TechTatva’s gaming event, which I led as a
+                managing committee member with six volunteers.
               </Stat>
             </div>
-            <Rank />
+            <Rank live={live} />
           </section>
           <section id="Contact">
             <small>06 / Contact</small>

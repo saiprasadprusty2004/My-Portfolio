@@ -1,4 +1,10 @@
-import type { EditableMeshGeometry } from "@chibi3d/runtime/schema";
+type EditableMeshGeometry = {
+  kind: "editableMesh";
+  positions: number[];
+  faces: number[][];
+  subdivisions: number;
+  sharpEdges: number[][];
+};
 
 type Contour = {
   halfWidth: number;
@@ -8,7 +14,7 @@ type Contour = {
 };
 const CORNER_SEGMENTS = 16;
 
-export function glassTrim(
+export function caseTrim(
   halfWidth: number,
   halfDepth: number,
   y: number,

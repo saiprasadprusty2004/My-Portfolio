@@ -1,35 +1,31 @@
-// Run node artwork/render-shelf.cjs when changing the shelf lighting.
-// The background artwork contains no buttons, text or project-specific colors.
+// Bake the procedural textures once so scrolling and opening a cover never
+// rerasterize SVG turbulence or depend on the browser's filter implementation.
 const { chromium } = require("playwright-core");
-const fs = require("node:fs");
 const sharp = require("sharp");
+const fs = require("node:fs");
 const path = require("node:path");
 
 async function render() {
-  const css = fs.readFileSync(path.join(__dirname, "shelf.css"), "utf8");
-  const dir = path.join(__dirname, "../public/shelf");
-  fs.mkdirSync(dir, { recursive: true });
-  const browser = await chromium.launch({
-    channel: "chrome",
-    args: ["--disable-gpu"],
-  });
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
-    const page = await browser.newPage({ deviceScaleFactor: 1.5 });
-    for (const [name, width, height, depth, ledge, headroom] of [
-      ["bay", 1120, 435, 26, 37, 72],
-      ["tablet", 780, 393, 20, 37, 62],
-      ["compact", 380, 326, 12, 26, 45],
-      ["glass", 64, 330, 0, 0, 0],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await page.setContent(`<!doctype html><style>${css}
-        :root {--headroom:${headroom}px;--depth:${depth}px;--ledge:${ledge}px}
-        .bayLight {height:${width < 500 ? 2 : 3}px}
-      </style>${name === "glass" ? '<div class="spine"></div>' : '<div class="bay"><span class="canopy"></span><span class="bayLight"></span><span class="plank"></span></div>'}`);
-      const texture = await page.screenshot({ omitBackground: true });
+    const page = await browser.newPage();
+    const textures = ["walnut", "cloth", "paper"];
+    for (const name of textures) {
+      if (process.argv.length > 2 && !process.argv.slice(2).includes(name))
+        continue;
+      const svg = fs.readFileSync(path.join(__dirname, name + ".svg"), "utf8");
+      await page.setContent(
+        "<style>body{margin:0}svg{display:block}</style>" + svg,
+      );
+      const texture = await page
+        .locator("svg")
+        .screenshot({ omitBackground: true });
       await sharp(texture)
-        .webp({ quality: 93, alphaQuality: 98 })
-        .toFile(path.join(dir, name + ".webp"));
+        .webp({
+          quality: name === "paper" ? 82 : 96,
+          alphaQuality: 98,
+        })
+        .toFile(path.join(__dirname, "../public/shelf", name + ".webp"));
     }
   } finally {
     await browser.close();
